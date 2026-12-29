@@ -1,0 +1,74 @@
+# Which Promotions Pay Off? Price and Promotion Optimization for Orange Juice
+
+By Peter Thompson
+
+**Most promotions only raise the store's profit if the supplier pays for a large share of the discount.** Using weekly sales of 11 orange juice items at 83 supermarkets, the model expects 1% of past promotions to raise category profit if the store pays the full discount, 16% if the supplier pays half, and 87% if the supplier pays it all.
+
+![Share of the Discount the Supplier Must Pay for the Store to Break Even](report/break_even_chart.png)
+
+*Each item is advertised for one week at its average discount. Dots show the model's estimate, and bars show the 90% range.*
+
+## Main Findings
+
+- **Much of a promotion's extra volume isn't new.** Averaged across the items when advertised, about 34% is new to the category, 53% comes from other items, and 13% is borrowed from the next week.
+- **Tropicana 64 oz comes closest to paying for itself.** It breaks even when the supplier pays about 26% of the discount. Florida Gold loses money even if the supplier pays it all.
+- **Better regular prices are expected to add $27 a week per store** (3.8%, with a 90% range of $17 to $37), if promotion prices stay the same in dollars. If promotions keep the same percent off instead, the expected gain is $116.
+- **These are estimates of how shoppers respond, not proof of cause.** A test in a few stores should come before any rollout.
+
+## What's Here
+
+| Folder | Contents |
+| --- | --- |
+| `report/` | The full report (HTML and PDF) and a one-page recommendation |
+| `docs/` | `model_spec.md`, with every formula, definition, and limit |
+| `r/` | The R version and the Shiny app (`app.R`) |
+| `python/` | The Python version and the Streamlit app (`app.py`) |
+| `shared/` | Estimates and item averages that both versions and both apps read |
+| `comparison/` | The check that R and Python give the same results |
+| `tests/` | Tests for both versions and both apps |
+| `data/processed/` | Result tables |
+
+## Try the Apps
+
+Both apps have the same inputs, defaults, and results. Change the costs, supplier share, shopper response, or limits, and the app finds a new plan. An inputs file saved in one app opens in the other.
+
+```sh
+Rscript -e 'shiny::runApp("r/app.R")'
+
+pip install -r requirements.txt
+streamlit run python/app.py
+```
+
+The Shiny app needs the R packages shiny, bslib, ggplot2, and jsonlite.
+
+## Two Versions, One Answer
+
+The model was fit separately in R and in Python from the same cleaned file. Across 19 result tables, 22,136 numbers match, with a largest gap of 0.000000005. In 40 sets of random prices and assumptions, profit and sales match to the cent, and so does every recommended price. The two apps show the same results for 17 saved sets of inputs.
+
+## Rebuild Everything
+
+The raw data isn't in this repository. The first step exports it from the bayesm R package.
+
+```sh
+sh run_all.sh
+quarto render report/price_promotion_report.qmd
+quarto render report/one_page_recommendation.qmd
+```
+
+- **R packages:** bayesm, testthat, jsonlite, ggplot2, knitr, and rmarkdown
+- **Python packages:** `requirements.txt`, plus pytest
+- **Report:** Quarto. The PDF versions need LaTeX. Run `quarto install tinytex` once if it isn't installed.
+
+## Limitations
+
+1. One supermarket chain in the Chicago area, 1990 to 1992. The method carries over to today. The numbers don't.
+2. The stores set prices for reasons the data doesn't show, so the results are estimates.
+3. Only orange juice is counted, not what else shoppers buy during a promotion.
+4. Recorded costs lag the true wholesale price.
+5. The data doesn't show who paid for each discount or what ads cost, so supplier funding is shown as scenarios.
+6. Promotions may be under-recorded, and competing supermarkets' prices aren't in the data.
+7. The profit is the retailer's. Nothing here shows whether a promotion paid off for a brand.
+
+## Data Source
+
+The `orangeJuice` dataset comes from the bayesm R package. The original study is Montgomery, A. L. (1997), "Creating Micro-Marketing Pricing Strategies Using Supermarket Scanner Data," *Marketing Science*, 16(4), 315-337. Dominick's data is provided by the Kilts Center for Marketing at the University of Chicago Booth School of Business.

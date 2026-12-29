@@ -1,0 +1,334 @@
+---
+title: "Which Promotions Pay Off?"
+subtitle: "Price and Promotion Optimization for Orange Juice"
+author: "Peter Thompson"
+date: 2026-12-29
+date-format: "MMMM D, YYYY"
+lang: en
+execute:
+  echo: false
+  warning: false
+  message: false
+format:
+  html:
+    embed-resources: true
+    theme: cosmo
+    css: report.css
+    toc: true
+    toc-depth: 2
+    toc-title: "Contents"
+    fig-dpi: 200
+  pdf:
+    documentclass: scrartcl
+    papersize: letter
+    fontsize: 11pt
+    geometry: margin=1in
+    number-sections: false
+    colorlinks: true
+    fig-pos: "H"
+    include-in-header:
+      text: |
+        \usepackage{needspace}
+        \setkomafont{caption}{\bfseries\small}
+        \setkomafont{captionlabel}{\bfseries\small}
+---
+
+```{r}
+#| label: setup
+# Every number in this report comes from the saved results. Nothing is typed in by hand unless a check below confirms it.
+library(ggplot2); library(knitr)
+root <- if (dir.exists("../shared")) ".." else "."
+result <- function(name, folder = "data/processed") read.csv(file.path(root, folder, paste0(name, ".csv")))
+BLUE <- "#257de0"; GREY <- "#a9adb3"; LIGHT <- "#d5d8dc"; INK <- "#191919"; QUIET <- "#666666"
+theme_set(theme_minimal(base_size = 11) + theme(text = element_text(colour = INK), axis.text = element_text(colour = QUIET, size = 9.5), axis.title = element_text(colour = QUIET, size = 9.5), panel.grid.minor = element_blank(),
+  panel.grid.major.y = element_blank(), panel.grid.major.x = element_line(colour = "#e7e7e7"), legend.position = "top", legend.justification = "left", legend.title = element_blank(), plot.margin = margin(4, 12, 4, 4)))
+tidy <- function(x, d = 0) round(x + sign(x) * 1e-9, d) + 0
+usd <- function(x, d = 0) { r <- tidy(x, d); paste0(ifelse(r < 0, "-", ""), "$", formatC(abs(r), format = "f", digits = d, big.mark = ",")) }
+signed <- function(x, d = 0) paste0(ifelse(tidy(x, d) > 0, "+", ""), usd(x, d))
+pct <- function(x, d = 0) paste0(formatC(tidy(100 * x, d), format = "f", digits = d), "%")
+big <- function(x) format(x, big.mark = ",")
+md <- function(x) gsub("$", "\\$", x, fixed = TRUE)                       # dollar signs would start math in the text
+D <- function(...) md(usd(...)); S <- function(...) md(signed(...))
+show <- function(d, align) kable(d, align = align, row.names = FALSE, escape = FALSE)
+
+inp <- result("plan_inputs", "shared"); est <- result("share_estimates", "shared"); cat_est <- with(result("category_estimates", "shared"), setNames(value, name)); prices <- result("plan_prices", "shared")
+plans <- result("plan_comparison"); ranges <- result("plan_uncertainty"); assumed <- result("plan_assumptions"); detail <- result("price_plan_detail"); steady <- result("plan_steadiness")
+rates <- result("promotion_rate_scenarios"); rate_range <- result("promotion_rate_uncertainty"); promos <- result("promotions"); typical <- result("promotion_typical"); even <- result("break_even_supplier_share")
+even$middle <- typical$break_even_supplier_share[match(paste(even$item, even$advertised), paste(typical$item, typical$advertised))]     # the model's estimate, with the range from the samples
+accuracy <- result("test_accuracy"); by_item <- result("test_accuracy_by_item"); response <- result("price_response"); weekly <- result("weekly_item_averages"); frequency <- result("promotion_frequency"); loglog <- result("loglog_estimates")
+versions <- read.csv(file.path(root, "comparison", "r_vs_python.csv"), check.names = FALSE); cases <- result("fixed_cases", "shared"); net <- result("category_response_check")
+
+plan_of <- function(name) plans[plans$plan == name, ]; range_of <- function(name) ranges[ranges$plan == name, ]; case_of <- function(name) assumed[assumed$case == name, ]
+now <- plan_of("Current Prices")$profit; dollars <- plan_of("Recommended Prices"); percent <- plan_of("Best Plan if Promotion Prices Move With Regular Prices"); no_pack <- plan_of("Best Plan Without the Pack Size Rule"); same_percent <- plan_of("Same Percent Change on Every Item")
+half_now <- case_of("Supplier Pays Half of Each Discount")$current_profit; all_now <- case_of("Supplier Pays All of Each Discount")$current_profit
+name_of <- function(i) inp$name[i]; margin <- 1 - inp$cost / inp$current_price
+per_oz <- function(i) sprintf("%.2f", 100 * inp$current_price[i] / inp$ounces[i])
+need <- function(i, ad = 1, col = "middle") even[even$item == i & even$advertised == ad, col]
+ads <- typical[typical$advertised == 1, ]; split <- colMeans(ads[, c("new_ounces", "switched_ounces", "pulled_forward_ounces")] / ads$extra_ounces)
+wrong_sign <- sum(loglog$estimate[grepl("^price", loglog$term)] < 0); cross <- sum(grepl("^price", loglog$term))
+weaker <- by_item$name[by_item$baseline < by_item$model]
+
+source(file.path(root, "r", "plan_functions.R")); planner <- load_plan_data(file.path(root, "shared")); terms <- terms_from(planner, default_assumptions())
+profit_at <- function(items) { q <- inp$current_price; q[items] <- detail$recommended_price[items]; sum(evaluate_plan(q, terms)$profit) }; both <- profit_at(10:11) - now
+
+# Claims made in words, checked against the results. The report won't build if one of them stops being true.
+raised_in_both <- with(prices, name[recommended > current & recommended == promo_moves]); up <- detail$recommended_price > detail$current_price
+stopifnot(identical(raised_in_both, name_of(c(1, 4, 5, 8, 9))), all(detail$at_limit[up]), sum(up) == 8, which.min(ifelse(even$advertised == 1, even$middle, 9)) == which(even$item == 4 & even$advertised == 1),
+  need(9) > 1, need(9, 0) > 1, need(4, 1, "high") < .34, which.max(detail$category_profit_change_alone) == 11, all(prices$no_pack_rule == prices$same_percent), min(assumed$plan_gain) > 0, all(response$response[response$item == response$affected_item] < 0),
+  accuracy$category_week_error[4] == min(accuracy$category_week_error), accuracy$error_share[3] == min(accuracy$error_share), length(weaker) == 4, range_of("recommended")$beats_current == 1, range_of("promo_moves")$beats_current == 1, max(versions$`Largest Gap`) < 1e-8,
+  sum(detail$recommended_price < detail$current_price) == 1, all(detail$change_percent < 10), abs(profit_at(1:11) - dollars$profit) < 1e-6, detail$recommended_price[11] / 128 < detail$recommended_price[10] / 64, detail$recommended_price[11] / 128 > inp$current_price[10] / 64,
+  sum(inp$current_price[c(2, 6, 11)] / inp$ounces[c(2, 6, 11)] > inp$current_price[c(1, 5, 10)] / inp$ounces[c(1, 5, 10)]) == 2, length(jsonlite::fromJSON(file.path(root, "shared", "app_cases.json"))$cases) == 17)
+```
+
+## Summary
+
+**Most promotions only raise the store's profit if the supplier pays for a large share of the discount. Who pays matters more than any price change tested here: it moves expected profit from `r D(now)` to `r D(all_now)` a week per store.**
+
+This project uses `r big(83)` supermarkets' weekly sales of 11 orange juice items to answer one question: which prices and promotions grow profit for the whole category, and which only move sales from one brand to another?
+
+```{=latex}
+\needspace{9\baselineskip}
+```
+
+```{r}
+#| label: tbl-rates
+#| tbl-colwidths: [22,16,31,31]
+#| tbl-cap: "Expected Change in Weekly Category Profit per Store"
+cell <- function(share, weeks) { r <- rate_range[rate_range$supplier_share == share & rate_range$promotion_weeks == weeks, ]; base <- rates$profit[rates$supplier_share == share & rates$promotion_weeks == 1]
+  md(sprintf("%s (%s to %s)", signed(rates$profit[rates$supplier_share == share & rates$promotion_weeks == weeks] - base), usd(r$low), usd(r$high))) }
+show(data.frame("Who Pays for the Discounts" = c("Retailer pays all", "Supplier pays half", "Supplier pays all"), "Profit Today" = D(c(now, half_now, all_now)), "Promote Half as Often" = sapply(c(0, .5, 1), cell, .5), "Never Promote" = sapply(c(0, .5, 1), cell, 0), check.names = FALSE), "lrrr")
+```
+
+*Ranges cover the middle 90% of 200 random samples of stores and weeks. These rows show direction, not a plan. Promoting half as often would cut category volume by about `r pct(1 - rates$ounces[2] / rates$ounces[1])`, and the data has no long stretch without promotions.*
+
+- **Promotions sell a lot of juice, but much of it isn't new.** Averaged across the 11 items when advertised, about `r pct(split[1])` of the extra volume is new to the category, `r pct(split[2])` comes from other items, and `r pct(split[3])` is borrowed from the next week.
+- **Few promotions pay if the retailer covers the discount.** Of the `r nrow(promos)` promotions scored, the model expects `r pct(mean(promos$profit_0 > 0))` to raise category profit if the retailer pays it all, `r pct(mean(promos$profit_50 > 0))` if the supplier pays half, and `r pct(mean(promos$profit_100 > 0))` if the supplier pays it all.
+- **Better regular prices are expected to add `r D(dollars$profit_change)` a week per store** (`r pct(dollars$profit_change / now, 1)`, range `r D(range_of("recommended")$low)` to `r D(range_of("recommended")$high)`) if promotion prices stay the same in dollars. If promotions keep the same percent off instead, the expected gain is `r D(percent$profit_change)`.
+- **These are estimates of how shoppers respond, not proof of cause.** The stores set prices for reasons the data doesn't show. A test in a few stores should come before any rollout.
+
+```{=latex}
+\needspace{26\baselineskip}
+```
+
+## The Data
+
+The data covers refrigerated orange juice at Dominick's, a former Chicago-area supermarket chain, from June 14, 1990 to October 7, 1992. It has `r big(106139)` rows, one for each store, item, and week, with the price, volume, advertising, and gross margin.
+
+```{r}
+#| label: tbl-items
+#| tbl-colwidths: [30,13,14,11,16,16]
+#| tbl-cap: "The 11 Items Today"
+show(data.frame(Item = inp$name, "Regular Price" = D(inp$current_price, 2), "Cents per Ounce" = sprintf("%.2f", 100 * inp$current_price / inp$ounces), Margin = pct(margin), "Cartons per Week" = sprintf("%.0f", inp$cartons_last_52), "Weeks on Promotion" = pct(inp$promo_rate), check.names = FALSE), "lrrrrr")
+```
+
+*"Today" means the end of the data. Regular price is the middle regular price over the last 13 weeks. Margin is in weeks without a promotion. Cartons and promotion weeks are averages per store over the last 52 weeks.*
+
+Three checks shaped the work:
+
+- **Volume is in ounces, not cartons.** Dividing by pack size gives a whole number of cartons for every row of every item. Reading the column as cartons would overstate sales by at least 64 times.
+- **The promotion flag can't be trusted.** It misses many price cuts. Here, a promotion is any price at least 10% below the item's recent regular price. Advertising is tracked separately.
+- **Costs lag.** They reflect inventory on hand, not the current wholesale price, so this report uses costs from weeks without a promotion.
+
+@fig-history shows why promotions matter so much. Volume barely moves in regular weeks and jumps when the price is cut.
+
+```{r}
+#| label: fig-history
+#| fig-cap: "Tropicana 64 oz, Average Price and Volume by Week"
+#| fig-alt: "Two line charts for Tropicana 64 oz from 1990 to 1992. The top one shows the average price falling sharply in some weeks. The bottom one shows cartons sold per store jumping in the same weeks."
+#| fig-height: 3.6
+#| fig-width: 6.8
+h <- weekly[weekly$item == 4, ]; h$date <- as.Date(h$date)
+long <- rbind(data.frame(date = h$date, value = h$price, what = "Average Price ($)"), data.frame(date = h$date, value = h$cartons, what = "Cartons Sold per Store")); long$what <- factor(long$what, unique(long$what))
+ggplot(long, aes(date, value)) + geom_line(colour = BLUE, linewidth = .5) + facet_wrap(~what, ncol = 1, scales = "free_y") + scale_y_continuous(limits = c(0, NA), labels = function(v) format(v, big.mark = ","), expand = expansion(mult = c(0, .08))) + scale_x_date(breaks = as.Date(c("1990-07-01", "1991-01-01", "1991-07-01", "1992-01-01", "1992-07-01")), date_labels = "%b %Y") +
+  labs(x = NULL, y = NULL) + theme(strip.text = element_text(hjust = 0, face = "bold", size = 9.5), panel.grid.major.y = element_line(colour = "#e7e7e7"), panel.grid.major.x = element_blank(), panel.spacing = unit(1, "lines"))
+```
+
+## How Shoppers Respond to Price
+
+**Volume falls for every item when its regular price rises, and most of the loss goes to other items on the same shelf.**
+
+```{r}
+#| label: fig-response
+#| fig-cap: "Change in an Item's Volume When Its Regular Price Rises 1%"
+#| fig-alt: "Dots with ranges for 11 items. All are below zero, from about -1.7% for Tree Fresh to about -3.6% for Florida Gold."
+#| fig-height: 3.5
+#| fig-width: 6.8
+own <- response[response$item == response$affected_item, ]; own$name <- factor(name_of(own$item), name_of(own$item)[order(-own$response)])
+ggplot(own, aes(response, name)) + geom_vline(xintercept = 0, colour = QUIET, linetype = 2) + geom_linerange(aes(xmin = low, xmax = high), colour = GREY, linewidth = 1.6) + geom_point(colour = BLUE, size = 2.6) + geom_text(aes(label = sprintf("%.1f%%", response)), vjust = -1, size = 3, colour = INK) +
+  scale_x_continuous(labels = function(v) paste0(v, "%")) + scale_y_discrete(expand = expansion(add = c(.6, 1))) + labs(x = "Change in Volume, Dots With 90% Ranges", y = NULL)
+```
+
+```{r}
+others <- response[response$item != response$affected_item, ]; mm <- others[others$item == 5, ][1, ]
+```
+
+- **When Minute Maid 64 oz raises its price by 1%,** its own volume falls about `r sprintf("%.1f", abs(own$response[5]))`%, and each other item gains about `r sprintf("%.2f", mm$response)`% (range `r sprintf("%.2f", mm$low)`% to `r sprintf("%.2f", mm$high)`%).
+- **The model can't say who competes most closely with whom.** It assumes that shoppers who leave an item spread out in proportion to the other items' sizes.
+
+## Which Promotions Pay
+
+**Advertised Tropicana 64 oz is the closest to paying for itself. Florida Gold loses money even if the supplier pays the whole discount.**
+
+A promotion helps the category only if new sales are worth more than the discount, the sales taken from other items, and the sales borrowed from next week. The chart shows how much of the discount the supplier has to pay for the store to break even.
+
+```{r}
+#| label: fig-breakeven
+#| fig-cap: "Share of the Discount the Supplier Must Pay for the Store to Break Even"
+#| fig-alt: "Dots with ranges for 11 items when advertised. Tropicana 64 oz needs about 26%, Florida's Natural about 29%, Dominick's 64 oz about 43%, and seven others 56% to 85%. Florida Gold needs about 192%, which is more than the whole discount."
+#| fig-height: 3.7
+#| fig-width: 6.8
+b <- even[even$advertised == 1, ]; b$name <- factor(b$name, b$name[order(-b$middle)])
+ggplot(b, aes(middle, name)) + geom_vline(xintercept = 1, colour = QUIET, linetype = 2) + annotate("text", x = 1.02, y = 10.6, label = "Supplier pays it all", hjust = 0, size = 3, colour = QUIET) + geom_linerange(aes(xmin = low, xmax = high), colour = GREY, linewidth = 1.6) + geom_point(colour = BLUE, size = 2.6) +
+  geom_text(aes(label = pct(middle)), vjust = -1, size = 3, colour = INK) + scale_x_continuous(labels = function(v) pct(v), limits = c(0, 2.1), breaks = seq(0, 2, .25)) + scale_y_discrete(expand = expansion(add = c(.6, 1))) + labs(x = "Supplier's Share of the Discount, Dots With 90% Ranges", y = NULL)
+ggsave("break_even_chart.png", width = 6.8, height = 3.7, dpi = 200, bg = "white")     # for the README
+```
+
+*Each item is advertised for one week at its average discount over the last 52 weeks. Dots show the model's estimate. Bars show the middle 90% of 200 random samples.*
+
+```{=latex}
+\needspace{20\baselineskip}
+```
+
+```{r}
+#| label: tbl-promos
+#| tbl-colwidths: [30,12,12,15,16,15]
+#| tbl-cap: "One Advertised Week at Each Item's Average Discount"
+o <- order(ads$break_even_supplier_share)
+show(with(ads[o, ], data.frame(Item = name, Discount = pct(cut), "Extra Cartons" = big(round(extra_ounces / inp$ounces[item])), "Retailer Pays All" = S(profit_0), "Supplier Pays Half" = S(profit_50), "Supplier Pays All" = S(profit_100), check.names = FALSE)), "lrrrrr")
+```
+
+*Change in category profit per store for the promotion week and the week after.*
+
+- **Break-even lift gives the wrong answer on its own.** Tropicana 64 oz needs a lift of `r pct(ads$break_even_lift_0[4])` to cover the discount on its own cartons, and the model expects `r pct(ads$lift[4])`. The category still loses `r D(-ads$profit_0[4])` when the retailer pays, because much of that lift comes from other items and next week.
+- **Florida Gold has a regular margin of only `r pct(margin[9])`.** Each extra carton earns little and replaces a sale that earned more. Its recorded cost should be checked first.
+- **Dominick's items are the store's own brand.** There may be no brand supplier to share the discount.
+
+The data doesn't show who paid for any discount, and the cost of running an ad isn't counted.
+
+## Recommended Prices
+
+**The best plan within these limits is expected to add `r D(dollars$profit_change)` a week per store. It raises eight prices by less than 10%, lowers one, and leaves two alone.**
+
+The plan maximizes the category's gross profit. It keeps every price within 10% of today's and inside the range seen in the last 52 weeks. Larger packs can't cost more per ounce than smaller ones, the store brand stays below the national brands, and the category can't lose more than 2% of its volume. Citrus Hill stays at its current price because it was being withdrawn.
+
+```{=latex}
+\needspace{24\baselineskip}
+```
+
+```{r}
+#| label: tbl-plan
+#| tbl-colwidths: [30,14,27,29]
+#| tbl-cap: "Current and Recommended Regular Prices"
+mark <- function(new, old) md(ifelse(abs(new - old) < 1e-9, usd(new, 2), sprintf("**%s**", usd(new, 2))))
+show(rbind(with(prices, data.frame(Item = name, "Current Price" = D(current, 2), "Promotion Prices Stay in Dollars" = mark(recommended, current), "Promotions Keep the Same Percent Off" = mark(promo_moves, current), check.names = FALSE)),
+  setNames(data.frame("Expected gain a week", "", md(sprintf("%s (%s to %s)", usd(dollars$profit_change), usd(range_of("recommended")$low), usd(range_of("recommended")$high))), md(sprintf("%s (%s to %s)", usd(percent$profit_change), usd(range_of("promo_moves")$low), usd(range_of("promo_moves")$high)))), c("Item", "Current Price", "Promotion Prices Stay in Dollars", "Promotions Keep the Same Percent Off")),
+  setNames(data.frame("Change in volume", "", pct(dollars$volume_change_percent / 100, 1), pct(percent$volume_change_percent / 100, 1)), c("Item", "Current Price", "Promotion Prices Stay in Dollars", "Promotions Keep the Same Percent Off"))), "lrrr")
+```
+
+*Bold prices are changes. Both plans assume that the retailer pays the full discount. This report uses the first plan, the more cautious one.*
+
+- **What happens to promotion prices matters more than which regular prices the plan picks.** If a regular price goes up and the promotion price doesn't, the discount gets deeper. If promotions keep the same percent off, their prices rise too, and that is where most of the larger gain comes from.
+- **All eight increases stop at the highest price allowed.** That is the math pushing against the limits, not evidence that those are the right prices.
+- **A simple rule does as well.** Raising every item except Citrus Hill to its limit is expected to add `r D(same_percent$profit_change)`. It breaks the pack size rule, and it matches the best plan without that rule. So the value of the model here is in showing the tradeoffs and the risk, not in finding clever prices.
+
+### Pricing Larger Packs
+
+**Today, two of the three larger packs cost more per ounce than the smaller pack of the same brand.** Tropicana Premium 96 oz costs `r per_oz(2)` cents an ounce against `r per_oz(1)` for the 64 oz, and Minute Maid 96 oz costs `r per_oz(6)` against `r per_oz(5)`.
+
+Fixing this costs money. With the pack size rule on, the plan is expected to earn about `r D(no_pack$profit_change - dollars$profit_change)` less per store per week, and Minute Maid 96 oz drops to `r D(prices$recommended[6], 2)` only to meet the rule. Whether shoppers would reward a fair price per ounce over time isn't something this data can show.
+
+## How Sure Is This?
+
+**The direction holds up better than the dollar amount.** The recommended plan beats current prices in all 200 random samples and under every assumption tested, but the expected gain runs from `r D(min(assumed$best_gain))` to `r D(max(assumed$best_gain))`.
+
+```{r}
+#| label: fig-assumptions
+#| fig-cap: "Expected Gain of the Best Plan, One Change at a Time"
+#| fig-alt: "Bars of expected weekly gain per store. The model's estimates give $27. The largest is $116, if promotion prices rise by the same percent. The smallest is $10, if shoppers respond 25% more to price."
+#| fig-height: 3.4
+#| fig-width: 6.8
+v <- assumed; v$case <- factor(v$case, v$case[order(v$best_gain)])
+ggplot(v, aes(best_gain, case, fill = case == "Model's Estimates")) + geom_col(width = .62) + geom_text(aes(label = usd(best_gain)), hjust = -.25, size = 3.2, colour = INK) + scale_fill_manual(values = c("TRUE" = BLUE, "FALSE" = GREY), guide = "none") +
+  scale_x_continuous(labels = function(x) usd(x), expand = expansion(mult = c(0, .1))) + labs(x = "Gain in Weekly Profit per Store", y = NULL)
+```
+
+- **The ranges are too narrow to stand alone.** They cover sampling error only. They leave out the choice of model, costs, supplier funding, and how competitors react.
+- **Weeks were sampled along with stores.** Most promotions ran in every store at once, so sampling stores alone would make the results look more certain than they are.
+
+## How Well the Model Predicts
+
+**The planning model is the most accurate on category totals, but not on single items.** Each method was fit on weeks 40 to 134 and tested on the last 26 weeks, using the prices and ads that actually ran.
+
+```{=latex}
+\needspace{10\baselineskip}
+```
+
+```{r}
+#| label: tbl-accuracy
+#| tbl-colwidths: [44,22,34]
+#| tbl-cap: "Prediction Error on the Last 26 Weeks"
+best <- function(x) ifelse(x == min(x), sprintf("**%s**", pct(x)), pct(x))
+show(data.frame(Method = c("Average of the last 13 weeks", "Same week last year", "Separate regression for each item", "Two-stage model, used for planning"), "Average Miss per Item" = best(accuracy$error_share), "Average Miss on Weekly Category Volume" = best(accuracy$category_week_error), check.names = FALSE), "lrr")
+```
+
+- **Why not use the separate regressions?** In those, `r wrong_sign` of the `r cross` competitor effects had the wrong sign, and raising one item's price could raise total juice sales. That is a problem when the goal is category profit. The two-stage model first splits the store's volume among the items, then estimates the total, so switching always adds up.
+- **Where it is weak:** a 13-week average predicts four items better: `r paste(weaker[-4], collapse = ", ")`, and `r weaker[4]`. The model overpredicts Tree Fresh by `r pct(by_item$bias[8])`.
+- **One disclosure:** an early check of the separate regressions looked at the test weeks before the design was final. The planning model's settings were chosen on earlier weeks.
+
+## R and Python Give the Same Answers
+
+The whole project was built twice. Each version was fit separately from the same cleaned file, and the results were compared before anything was shared.
+
+```{=latex}
+\needspace{13\baselineskip}
+```
+
+```{r}
+#| label: tbl-match
+#| tbl-colwidths: [46,27,27]
+#| tbl-cap: "Comparison of the Two Versions"
+names(versions) <- c("result", "n", "gap", "share"); groups <- list("Demand model estimates" = 1:3, "Accuracy tests" = 4:5, "Prices, costs, and promotion inputs" = 6:7, "Promotion results" = c(8:10, 14), "Recommended prices and plans" = 11:13, "Results from 200 samples" = 15:19); stopifnot(sort(unlist(groups)) == seq_len(nrow(versions)))
+gap <- function(x) ifelse(x == 0, "None", ifelse(x < 1e-9, "Under 0.000000001", formatC(x, format = "f", digits = 9)))
+show(rbind(data.frame(Result = names(groups), "Numbers Compared" = sapply(groups, function(g) big(sum(versions$n[g]))), "Largest Gap" = sapply(groups, function(g) gap(max(versions$gap[g]))), check.names = FALSE), setNames(data.frame("**Total**", sprintf("**%s**", big(sum(versions$n))), sprintf("**%s**", gap(max(versions$gap)))), c("Result", "Numbers Compared", "Largest Gap"))), "lrr")
+```
+
+- **Fixed cases:** in `r nrow(cases)` sets of random prices and assumptions, profit and sales match to the cent, and so does every recommended price. In `r sum(!cases$has_plan)` of them no plan met the limits, and both versions said so.
+- **Samples:** both versions use the same 200 saved samples, not each language's own random numbers.
+- **Apps:** the Shiny and Streamlit apps show the same results for 17 saved sets of inputs, and a file saved in one opens in the other.
+
+## Recommendations
+
+1. **Set a minimum supplier share before running a promotion.** Start with Minute Maid 64 oz and Tropicana Premium 64 oz. They were on promotion in `r pct(inp$promo_rate[5])` and `r pct(inp$promo_rate[1])` of weeks over the last year, and need the supplier to pay about `r pct(need(5))` and `r pct(need(1))` of the discount when advertised.
+2. **Keep advertising Tropicana 64 oz,** as long as the supplier pays at least a third of the discount.
+3. **Stop promoting Florida Gold,** once its cost is confirmed.
+4. **Raise the five prices that both plans agree on:** Tropicana Premium 64 oz, Tropicana 64 oz, Minute Maid 64 oz, Tree Fresh 64 oz, and Florida Gold 64 oz.
+5. **Raise Dominick's 128 oz to `r D(detail$recommended_price[11], 2)`, and Dominick's 64 oz to `r D(detail$recommended_price[10], 2)` with it.** The 128 oz has the largest expected gain of any single price change, and the two together are expected to add about `r D(both)` a week. Raising only the 128 oz would make it cost more per ounce than the 64 oz.
+
+**Test numbers 1 and 5 in a few stores first.** Number 1 has the most money at stake and could cost volume. Number 5 rests on an item that the model predicts worse than a simple average does.
+
+## Limitations
+
+1. **One supermarket chain in the Chicago area, 1990 to 1992.** The method carries over to today. The numbers don't.
+2. **Estimates, not proof of cause.** The stores set prices for reasons the data doesn't show.
+3. **One category.** Shoppers who come in for a promotion may buy other things, and that isn't counted.
+4. **Costs lag the true wholesale price,** because they reflect inventory on hand.
+5. **No information on supplier funding,** so promotion costs are scenarios. Ad costs aren't in the data either.
+6. **Promotions may be under-recorded.** This report finds them from prices, which helps but isn't perfect.
+7. **Competing supermarkets' prices aren't in the data.**
+8. **The profit is the retailer's.** Nothing here shows whether a promotion paid off for a brand.
+9. **One growth rate for every item.** The data can't tell the items' rates apart with confidence, so the model can't say that one item's promotions bring in more new volume than another's.
+
+## Method in Brief
+
+1. **Clean the data.** Convert to cartons, dollars per carton, and cost per carton. The regular price is the lower of the highest price in the past 8 weeks and in the next 8 weeks.
+2. **Estimate which item shoppers buy.** Each item's share of the store's volume depends on its regular price, its discount, whether it's advertised, the season, and the store.
+3. **Estimate how much juice the store sells in total.** About `r pct(cat_est["growth"])` of a rise in the shelf's overall appeal becomes extra category volume in that week, and about `r pct(cat_est["pull_forward"] / cat_est["growth"])` of that comes out of the next week.
+4. **Score promotions and plans** for one average store, across every combination of items on promotion.
+5. **Search realistic prices,** ending in 5 or 9, for the best plan within the limits. The search covers a few thousand combinations, not all of them. Starting from random prices never beat the plan at the default settings. In a check of 40 other cases, it did better in 6, by at most \$0.70 of weekly profit per store, or 129 ounces when volume was the goal.
+6. **Repeat on 200 random samples** of stores and four-week blocks to get the ranges.
+
+Every formula is in `docs/model_spec.md`. The Shiny app (`r/app.R`) and the Streamlit app (`python/app.py`) let you change the costs, supplier share, shopper response, and limits, and see a new recommendation.
+
+## Data Source
+
+The `orangeJuice` dataset comes from the bayesm R package. The original study is Montgomery, A. L. (1997), "Creating Micro-Marketing Pricing Strategies Using Supermarket Scanner Data," *Marketing Science*, 16(4), 315-337. Dominick's data is provided by the Kilts Center for Marketing at the University of Chicago Booth School of Business. The raw data isn't included in this project. `r/01_export_data.R` recreates it from the package.

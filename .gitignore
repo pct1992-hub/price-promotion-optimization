@@ -1,0 +1,13 @@
+# The raw data stays out of the repository. Run r/01_export_data.R to recreate it.
+data/raw/
+
+# The cleaned file is row-level data too. Run r/03_clean_data.R to recreate it.
+data/clean/
+__pycache__/
+.pytest_cache/
+
+# Files Quarto makes along the way
+*_files/
+.quarto/
+*.log
+report/*.tex

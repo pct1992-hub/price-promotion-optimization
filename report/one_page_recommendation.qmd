@@ -1,0 +1,84 @@
+---
+title: "Orange Juice: What to Promote and What to Charge"
+subtitle: "One-Page Recommendation for the Category Manager"
+author: "Peter Thompson"
+date: 2026-12-29
+date-format: "MMMM D, YYYY"
+lang: en
+execute:
+  echo: false
+  warning: false
+  message: false
+format:
+  pdf:
+    documentclass: scrartcl
+    papersize: letter
+    fontsize: 10pt
+    geometry: "top=0.6in, bottom=0.55in, left=0.85in, right=0.85in"
+    number-sections: false
+    pagestyle: empty
+    include-in-header:
+      text: |
+        \usepackage{enumitem}
+        \setlist{nosep, leftmargin=1.4em}
+        \setkomafont{title}{\normalfont\sffamily\bfseries\Large}
+        \setkomafont{subtitle}{\normalfont\sffamily\normalsize}
+        \setkomafont{author}{\small}
+        \setkomafont{date}{\small}
+        \RedeclareSectionCommand[beforeskip=1.0ex plus .2ex, afterskip=.4ex]{section}
+        \setkomafont{section}{\normalfont\sffamily\bfseries\normalsize}
+        \renewcommand{\arraystretch}{.95}
+        \setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}
+        \usepackage{etoolbox}
+        \renewcommand*{\titlepagestyle}{empty}
+        \makeatletter
+        \renewcommand{\@maketitle}{{\raggedright\usekomafont{title}\@title\par\vskip 2pt\usekomafont{subtitle}\@subtitle\par\vskip 2pt\usekomafont{author}\@author, \@date\par\vskip 4pt}}
+        \makeatother
+---
+
+```{r}
+library(knitr)
+root <- if (dir.exists("../shared")) ".." else "."
+result <- function(name, folder = "data/processed") read.csv(file.path(root, folder, paste0(name, ".csv")))
+tidy <- function(x, d = 0) round(x + sign(x) * 1e-9, d) + 0
+D <- function(x, d = 0) paste0(ifelse(tidy(x, d) < 0, "-", ""), "\\$", formatC(abs(tidy(x, d)), format = "f", digits = d, big.mark = ","))
+pct <- function(x, d = 0) paste0(formatC(tidy(100 * x, d), format = "f", digits = d), "%")
+inp <- result("plan_inputs", "shared"); detail <- result("price_plan_detail"); even <- result("break_even_supplier_share"); promos <- result("promotions"); plans <- result("plan_comparison"); ranges <- result("plan_uncertainty"); assumed <- result("plan_assumptions"); typical <- result("promotion_typical")
+ad <- even[even$advertised == 1, ]; ad$middle <- typical$break_even_supplier_share[typical$advertised == 1][match(ad$item, typical$item[typical$advertised == 1])]; plan <- plans[plans$plan == "Recommended Prices", ]; range <- ranges[ranges$plan == "recommended", ]; other <- plans$profit_change[plans$plan == "Best Plan if Promotion Prices Move With Regular Prices"]
+ads <- typical[typical$advertised == 1, ]; split <- colMeans(ads[, c("new_ounces", "switched_ounces", "pulled_forward_ounces")] / ads$extra_ounces)
+stopifnot(ad$middle[9] > 1, ad$high[4] < .34, sum(detail$recommended_price > detail$current_price) == 8, max(detail$change_percent) < 10)
+```
+
+**Don't approve a promotion unless the supplier pays enough of the discount to cover the store's loss. Then make small changes to regular prices.** Judge both by the category's gross profit, not by one brand's sales.
+
+# Why
+
+- **Most promotions move sales instead of adding them.** When an item is advertised, about `r pct(split[1])` of its extra volume is new to the category. The rest comes from other items (`r pct(split[2])`) or from next week (`r pct(split[3])`).
+- **Who pays decides whether a promotion helps.** Of `r nrow(promos)` promotions, the model expects `r pct(mean(promos$profit_0 > 0))` to raise category profit if the store pays the full discount, `r pct(mean(promos$profit_50 > 0))` if the supplier pays half, and `r pct(mean(promos$profit_100 > 0))` if the supplier pays it all.
+- **Regular prices offer a smaller gain.** The price plan below is expected to add `r D(plan$profit_change)` a week per store, or `r pct(plan$profit_change_percent / 100, 1)` (range `r D(range$low)` to `r D(range$high)`), and to lose `r pct(-plan$volume_change_percent / 100, 1)` of volume.
+
+# What to Do, by Item
+
+```{r}
+change <- detail$recommended_price - detail$current_price
+promo <- ifelse(ad$middle > 1, "Stop: loses money at any share", sprintf("Supplier pays at least %s (%s to %s)", pct(ad$middle), pct(ad$low), pct(ad$high)))
+kable(data.frame(Item = inp$name, "Current Price" = D(detail$current_price, 2), "Recommended Price" = ifelse(abs(change) < .001, "No change", sprintf("**%s**", D(detail$recommended_price, 2))), "To Break Even When Advertised" = promo, check.names = FALSE), align = "lrrl", row.names = FALSE)
+```
+
+*Supplier shares are the model's estimate with a 90% range, for each item's average discount. Dominick's items are the store's own brand, so there may be no supplier to pay. Citrus Hill's price is held because it was being withdrawn. Minute Maid 96 oz drops so that it costs no more per ounce than the 64 oz.*
+
+# Where to Start
+
+1. **Set the supplier share first for Minute Maid 64 oz and Tropicana Premium 64 oz.** They were on promotion in `r pct(inp$promo_rate[5])` and `r pct(inp$promo_rate[1])` of weeks over the last year.
+2. **Keep advertising Tropicana 64 oz** if the supplier pays at least a third of the discount.
+3. **Confirm Florida Gold's cost, then stop promoting it.** Its recorded margin is only `r pct(1 - inp$cost[9] / inp$current_price[9])`.
+4. **Test before a rollout.** Try fewer Minute Maid and Tropicana Premium promotions, and the two Dominick's price increases, in a few stores first. The Dominick's prices should move together, so that the 128 oz still costs less per ounce.
+
+# What Could Change This
+
+- **These are estimates, not proof of cause,** and the ranges cover sampling error only. Under the other assumptions tested, the best plan's expected gain runs from `r D(min(assumed$best_gain))` to `r D(max(assumed$best_gain))`.
+- **Promotion prices are assumed to stay the same in dollars.** If they rise with regular prices, the expected gain is about `r D(other)`, but some recommended prices change.
+- **The data doesn't show who paid for past discounts, what ads cost, or competitors' prices.** Eight of the nine price changes also stop at a limit, so different limits would give a different plan.
+- **The data is from one Chicago-area chain, 1990 to 1992.** The method carries over to today. The numbers don't.
+
+*Source: orangeJuice data, bayesm R package. Montgomery (1997), Marketing Science 16(4), 315-337. Kilts Center, Chicago Booth.*
