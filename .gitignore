@@ -11,3 +11,6 @@ __pycache__/
 .quarto/
 *.log
 report/*.tex
+
+# Power BI's settings and data copy for each computer
+dashboard/**/.pbi/

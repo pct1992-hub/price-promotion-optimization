@@ -1,0 +1,425 @@
+/// One row for each item and week on promotion, from data/processed/promotions.csv. Profits are the model's estimates, not recorded results.
+table Promotions
+	lineageTag: 07178ad0-90bc-5a91-8feb-e787a19e98f5
+
+	/// The share of the discount the supplier pays, from the slider. 50% when nothing is chosen.
+	measure 'Chosen Supplier Share' = ```
+			SELECTEDVALUE('Supplier Share'[Supplier Share], 0.5)
+			```
+		formatString: 0%
+		displayFolder: Profit
+		lineageTag: 9d7156ce-03b9-51e4-bdfb-b7e6437763cf
+
+	/// The model's estimate of the change in category profit, in dollars per store for one week on promotion, counting the week after. Runs in a straight line between the 0% and 100% columns.
+	measure 'Expected Profit per Promotion' = ```
+			VAR s = [Chosen Supplier Share]
+			VAR StorePays = AVERAGE(Promotions[Profit 0%])
+			VAR SupplierPays = AVERAGE(Promotions[Profit 100%])
+			RETURN
+			    StorePays + s * (SupplierPays - StorePays)
+			```
+		formatString: \$#,0;-\$#,0;\$0
+		displayFolder: Profit
+		lineageTag: 72052f28-f257-5956-9d5a-f9a1738ad415
+
+	/// The number of promotions with expected profit above $0 at the chosen share.
+	measure 'Promotions Expected to Raise Profit' = ```
+			VAR s = [Chosen Supplier Share]
+			RETURN
+			    COUNTROWS(
+			        FILTER(
+			            Promotions,
+			            Promotions[Profit 0%] + s * (Promotions[Profit 100%] - Promotions[Profit 0%]) > 0
+			        )
+			    ) + 0
+			```
+		formatString: #,0
+		displayFolder: Profit
+		lineageTag: e562a639-2ca4-516b-b36d-066984c2ee9e
+
+	/// The share of promotions with expected profit above $0 at the chosen share.
+	measure 'Percent Expected to Raise Profit' = ```
+			DIVIDE([Promotions Expected to Raise Profit], [Promotions])
+			```
+		formatString: 0%
+		displayFolder: Profit
+		lineageTag: db2e5e0f-b261-5a84-a1ff-58a965c4cee6
+
+	/// The share of the discount the supplier must pay for the average promotion to reach $0.
+	measure 'Break-Even Supplier Share' = ```
+			VAR StorePays = AVERAGE(Promotions[Profit 0%])
+			VAR SupplierPays = AVERAGE(Promotions[Profit 100%])
+			RETURN
+			    DIVIDE(-StorePays, SupplierPays - StorePays)
+			```
+		displayFolder: Profit
+		lineageTag: c5d382d5-a8f2-5910-9662-6bb98c6b1743
+
+		formatStringDefinition = IF(SELECTEDMEASURE() > 1, """Above 100%""", IF(SELECTEDMEASURE() <= 0, """None Needed""", "0%"))
+
+	/// 1 is the item with the highest expected profit per promotion.
+	measure 'Profit Rank' = ```
+			IF(HASONEVALUE(Items[Item]), RANKX(ALL(Items), [Expected Profit per Promotion]))
+			```
+		formatString: 0
+		displayFolder: Profit
+		lineageTag: 8d8485af-1249-564c-a38c-99b671c2539a
+
+	/// Average expected profit when the store pays the full discount.
+	measure 'Profit if the Store Pays It All' = ```
+			AVERAGE(Promotions[Profit 0%])
+			```
+		formatString: \$#,0;-\$#,0;\$0
+		displayFolder: Profit
+		lineageTag: e69ccaca-c148-5415-9c7e-d567a5c39cdf
+
+	/// Average expected profit when the supplier pays the full discount.
+	measure 'Profit if the Supplier Pays It All' = ```
+			AVERAGE(Promotions[Profit 100%])
+			```
+		formatString: \$#,0;-\$#,0;\$0
+		displayFolder: Profit
+		lineageTag: 6744ea59-06eb-5af6-affd-bf65f54b83e4
+
+	/// The number of promotions. One item on promotion for one week counts once.
+	measure Promotions = ```
+			COUNTROWS(Promotions)
+			```
+		formatString: #,0
+		displayFolder: Promotion Facts
+		lineageTag: b19954f5-8335-5c31-b3a8-1915ed12de98
+
+	/// The average price cut, as a percent of the regular price.
+	measure 'Average Discount' = ```
+			AVERAGE(Promotions[Discount])
+			```
+		formatString: 0%
+		displayFolder: Promotion Facts
+		lineageTag: a46b9901-8970-5b73-8dbf-745c68b3c06f
+
+	/// The share of promotions with an ad. Reads Yes or No for a single promotion.
+	measure 'Percent Advertised' = ```
+			DIVIDE(CALCULATE([Promotions], Promotions[Advertising] = "Advertised") + 0, [Promotions])
+			```
+		displayFolder: Promotion Facts
+		lineageTag: c2da1848-0831-536b-9deb-5e230b96e2c6
+
+		formatStringDefinition = IF([Promotions] = 1, IF(SELECTEDMEASURE() = 1, """Yes""", """No"""), "0%")
+
+	/// The average share of stores that had the item on promotion.
+	measure 'Stores on Promotion' = ```
+			AVERAGE(Promotions[Stores Share])
+			```
+		formatString: 0%
+		displayFolder: Promotion Facts
+		lineageTag: 5d06a8d8-cdad-557e-bd84-1299ff9bb998
+
+	/// Extra ounces sold per store in the promotion week.
+	measure 'Extra Ounces per Promotion' = ```
+			AVERAGE(Promotions[Extra Ounces])
+			```
+		formatString: #,0
+		displayFolder: Extra Volume
+		lineageTag: 2da80ef8-2fc4-5b2a-b7f7-89dc071da273
+
+	/// Extra ounces that are new to the category, per store.
+	measure 'New Ounces per Promotion' = ```
+			AVERAGE(Promotions[New Ounces])
+			```
+		formatString: #,0
+		displayFolder: Extra Volume
+		lineageTag: 55620255-d7c8-524b-a1ad-cdf6764f3bb7
+
+	/// Extra ounces taken from other items, per store.
+	measure 'Switched Ounces per Promotion' = ```
+			AVERAGE(Promotions[Switched Ounces])
+			```
+		formatString: #,0
+		displayFolder: Extra Volume
+		lineageTag: 963a2fff-d879-5b13-bf9e-8e2fb4423329
+
+	/// Extra ounces borrowed from the next week, per store.
+	measure 'Pulled Forward Ounces per Promotion' = ```
+			AVERAGE(Promotions[Pulled Forward Ounces])
+			```
+		formatString: #,0
+		displayFolder: Extra Volume
+		lineageTag: ae1bebe3-4138-5501-82d1-b431e15ad20e
+
+	/// New ounces as a share of all extra ounces.
+	measure 'New Percent' = ```
+			DIVIDE(SUM(Promotions[New Ounces]), SUM(Promotions[Extra Ounces]))
+			```
+		formatString: 0%
+		displayFolder: Extra Volume
+		lineageTag: 1ad11079-aeb8-57fe-8197-c12ec364c9bb
+
+	/// Switched ounces as a share of all extra ounces.
+	measure 'Switched Percent' = ```
+			DIVIDE(SUM(Promotions[Switched Ounces]), SUM(Promotions[Extra Ounces]))
+			```
+		formatString: 0%
+		displayFolder: Extra Volume
+		lineageTag: ccf22742-68b8-59a6-9e29-9f8928fb1c8d
+
+	/// Pulled forward ounces as a share of all extra ounces.
+	measure 'Pulled Forward Percent' = ```
+			DIVIDE(SUM(Promotions[Pulled Forward Ounces]), SUM(Promotions[Extra Ounces]))
+			```
+		formatString: 0%
+		displayFolder: Extra Volume
+		lineageTag: 94190b71-2f17-53db-8a17-b8685f6660a8
+
+	/// The line on the scorecard page. It doesn't move with the slider.
+	measure 'Percent at Each Supplier Share' = ```
+			VAR s = SELECTEDVALUE('Chart Share'[Chart Share])
+			VAR Winners =
+			    COUNTROWS(
+			        FILTER(
+			            Promotions,
+			            Promotions[Profit 0%] + s * (Promotions[Profit 100%] - Promotions[Profit 0%]) > 0
+			        )
+			    ) + 0
+			RETURN
+			    IF(NOT ISBLANK(s), DIVIDE(Winners, [Promotions]))
+			```
+		formatString: 0%
+		displayFolder: Charts and Labels
+		lineageTag: b3288464-18b7-5439-bf90-1ebf4c08bdf6
+
+	/// The dot on the line at the chosen share.
+	measure 'Chosen Share Marker' = ```
+			IF(
+			    ABS(SELECTEDVALUE('Chart Share'[Chart Share]) - [Chosen Supplier Share]) < 0.001,
+			    [Percent Expected to Raise Profit]
+			)
+			```
+		formatString: 0%
+		displayFolder: Charts and Labels
+		lineageTag: 17e8c0d8-6a1b-595e-ac6d-0d45ccf313b1
+
+	/// Small print under the percent of promotions expected to raise profit.
+	measure 'Raise Profit Label' = ```
+			FORMAT([Promotions Expected to Raise Profit], "#,0") & " of " & FORMAT([Promotions], "#,0") & " promotions"
+			```
+		displayFolder: Charts and Labels
+		lineageTag: e0ac6d0e-2320-546c-9d21-ece7b67a4bef
+
+	/// The same value as Expected Profit per Promotion, used to draw the bars in the ranking.
+	measure 'Expected Profit Bar' = ```
+			[Expected Profit per Promotion]
+			```
+		formatString: \$#,0;-\$#,0;\$0
+		displayFolder: Charts and Labels
+		lineageTag: 0e5ef7c7-cec9-563a-b9b0-823a1161a090
+
+	/// A when the promotion was advertised, otherwise empty. The empty text keeps weeks without a promotion on the calendar.
+	measure 'Calendar Mark' = ```
+			IF(SELECTEDVALUE(Promotions[Advertising]) = "Advertised", "A", "")
+			```
+		displayFolder: Charts and Labels
+		lineageTag: 5597cb4f-254c-5aeb-96bb-b0894d7ad716
+
+	/// Cell color from six fixed profit bands, so a color means the same in every year.
+	measure 'Calendar Color' = ```
+			VAR p = [Expected Profit per Promotion]
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        ISBLANK([Promotions]), "#F1F2F4",
+			        p < -300, "#B9470F",
+			        p < -100, "#E58A55",
+			        p <= 0, "#F7CFB5",
+			        p <= 100, "#C3DCF9",
+			        p <= 300, "#6AABF1",
+			        "#1D5FAE"
+			    )
+			```
+		displayFolder: Charts and Labels
+		lineageTag: ec7ef863-91af-566e-97db-b97cb374bb3c
+
+	/// White on the two darkest colors, near black on the rest.
+	measure 'Calendar Text Color' = ```
+			VAR p = [Expected Profit per Promotion]
+			RETURN
+			    IF(p < -300 || p > 300, "#FFFFFF", "#191919")
+			```
+		displayFolder: Charts and Labels
+		lineageTag: c62c0ebb-5a44-501f-bb73-65188377f3b2
+
+	/// Heading for the details on the calendar page.
+	measure 'Selected Promotion' = ```
+			VAR n = [Promotions]
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        n = 1, SELECTEDVALUE(Items[Item]) & ", Week of " & FORMAT(MAX(Promotions[Week Start]), "mmmm d, yyyy"),
+			        ISBLANK(n), "No Promotion Here. Click a Colored Week on the Calendar.",
+			        "Average of " & FORMAT(n, "#,0") & " Promotions. Click One on the Calendar to See Its Details."
+			    )
+			```
+		displayFolder: Charts and Labels
+		lineageTag: df65cf0e-ac65-50fb-b300-1bb272ba3762
+
+	/// Check. The calculated profit at 50% must match the saved 50% column, so this must be $0.00.
+	measure 'Largest Gap from the 50% Column' = ```
+			MAXX(
+			    Promotions,
+			    ABS((Promotions[Profit 0%] + Promotions[Profit 100%]) / 2 - Promotions[Profit 50%])
+			)
+			```
+		formatString: \$#,0.00
+		isHidden
+		displayFolder: Checks
+		lineageTag: d9fdc9c2-f9ff-58e0-8ad0-ab02689f9e7b
+
+	/// Week number in the source data. Week 40 starts on June 14, 1990.
+	column 'Week Number'
+		dataType: int64
+		formatString: 0
+		lineageTag: 547e3538-5f8e-5ffb-85a9-ee0b6ec6d616
+		summarizeBy: none
+		sourceColumn: Week Number
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Share of stores with the item on promotion that week.
+	column 'Stores Share'
+		dataType: double
+		formatString: 0%
+		lineageTag: ab0d4c17-9ad2-516f-ab87-4a6e442861a7
+		summarizeBy: none
+		sourceColumn: Stores Share
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Links to Items.
+	column 'Item Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f80e47d1-3e8b-5a01-b01e-407e9b5c13a1
+		summarizeBy: none
+		sourceColumn: Item Number
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Average price cut across the stores on promotion.
+	column Discount
+		dataType: double
+		formatString: 0%
+		lineageTag: 3718d055-5e47-5241-8040-af5a9adef0c4
+		summarizeBy: none
+		sourceColumn: Discount
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Extra ounces per store.
+	column 'Extra Ounces'
+		dataType: double
+		formatString: #,0
+		lineageTag: 3056a51b-08b6-500b-b574-35a6696d7c80
+		summarizeBy: none
+		sourceColumn: Extra Ounces
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Extra ounces new to the category, per store.
+	column 'New Ounces'
+		dataType: double
+		formatString: #,0
+		lineageTag: a896ad4a-5bfb-544a-9c2b-fd18b354d1f2
+		summarizeBy: none
+		sourceColumn: New Ounces
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Extra ounces from other items, per store.
+	column 'Switched Ounces'
+		dataType: double
+		formatString: #,0
+		lineageTag: 727289dd-a0b8-593d-a712-a234c232e79d
+		summarizeBy: none
+		sourceColumn: Switched Ounces
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Extra ounces from the next week, per store.
+	column 'Pulled Forward Ounces'
+		dataType: double
+		formatString: #,0
+		lineageTag: e3ed1cd3-561c-5451-be9f-d8b98f469a7e
+		summarizeBy: none
+		sourceColumn: Pulled Forward Ounces
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Expected category profit when the store pays the full discount.
+	column 'Profit 0%'
+		dataType: double
+		formatString: \$#,0.00;-\$#,0.00;\$0.00
+		lineageTag: a469912f-dc55-5eb4-9c27-0ea70bb42d7b
+		summarizeBy: none
+		sourceColumn: Profit 0%
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Expected category profit when the supplier pays half. Used only to check the measures.
+	column 'Profit 50%'
+		dataType: double
+		formatString: \$#,0.00;-\$#,0.00;\$0.00
+		lineageTag: 4efae852-9d0f-5304-9e8e-7395dde15971
+		summarizeBy: none
+		sourceColumn: Profit 50%
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Expected category profit when the supplier pays the full discount.
+	column 'Profit 100%'
+		dataType: double
+		formatString: \$#,0.00;-\$#,0.00;\$0.00
+		lineageTag: bbd4d42f-9308-50e8-8976-a1105c6733e3
+		summarizeBy: none
+		sourceColumn: Profit 100%
+
+		annotation SummarizationSetBy = Automatic
+
+	/// First day of the promotion week. Links to the date table.
+	column 'Week Start'
+		dataType: dateTime
+		formatString: mmmm d, yyyy
+		lineageTag: b60d49b8-bbe4-511a-8ad3-088f1b319c75
+		summarizeBy: none
+		sourceColumn: Week Start
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Advertised or Not Advertised.
+	column Advertising
+		dataType: string
+		lineageTag: cb59206e-f8f4-5cb1-a980-489a6b272e66
+		summarizeBy: none
+		sourceColumn: Advertising
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Promotions = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(DataFolder, {"\", "/"}) & "\promotions.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Headers, {"week", "stores_share", "item", "cut", "advertised", "extra_ounces", "new_ounces", "switched_ounces", "pulled_forward_ounces", "profit_0", "profit_50", "profit_100"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"week", Int64.Type}, {"stores_share", type number}, {"item", Int64.Type}, {"cut", type number}, {"advertised", Int64.Type}, {"extra_ounces", type number}, {"new_ounces", type number}, {"switched_ounces", type number}, {"pulled_forward_ounces", type number}, {"profit_0", type number}, {"profit_50", type number}, {"profit_100", type number}}, "en-US"),
+				    // Week 40 starts on June 14, 1990
+				    WeekStart = Table.AddColumn(Typed, "Week Start", each Date.AddDays(#date(1990, 6, 14), 7 * ([week] - 40)), type date),
+				    Advertising = Table.AddColumn(WeekStart, "Advertising", each if [advertised] = 1 then "Advertised" else "Not Advertised", type text),
+				    Dropped = Table.RemoveColumns(Advertising, {"advertised"}),
+				    Renamed = Table.RenameColumns(Dropped, {{"week", "Week Number"}, {"stores_share", "Stores Share"}, {"item", "Item Number"}, {"cut", "Discount"}, {"extra_ounces", "Extra Ounces"}, {"new_ounces", "New Ounces"}, {"switched_ounces", "Switched Ounces"}, {"pulled_forward_ounces", "Pulled Forward Ounces"}, {"profit_0", "Profit 0%"}, {"profit_50", "Profit 50%"}, {"profit_100", "Profit 100%"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,24 @@
+/// Values for the supplier share slider.
+table 'Supplier Share'
+	lineageTag: 41b380c9-458c-5a15-af3e-256e8e93eb77
+
+	/// 0% to 100% in steps of 1%.
+	column 'Supplier Share'
+		dataType: double
+		formatString: 0%
+		lineageTag: 3d885a4e-5faf-53cf-8009-15f6ebe1f0d1
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Supplier Share]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Supplier Share' = calculated
+		mode: import
+		source = SELECTCOLUMNS(GENERATESERIES(0, 100, 1), "Supplier Share", [Value] / 100)
+

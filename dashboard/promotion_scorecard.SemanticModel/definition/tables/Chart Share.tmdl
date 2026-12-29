@@ -1,0 +1,19 @@
+/// The same values again, for the line on the scorecard page, so the slider doesn't cut the line to one point.
+table 'Chart Share'
+	lineageTag: 5b3f9034-26d1-5a7c-9763-bac784cf4851
+
+	/// 0% to 100% in steps of 1%.
+	column 'Chart Share'
+		dataType: double
+		formatString: 0%
+		lineageTag: 005d52a9-6a8c-57bc-90fb-e2123b6efa85
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Chart Share]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Chart Share' = calculated
+		mode: import
+		source = SELECTCOLUMNS(GENERATESERIES(0, 100, 1), "Chart Share", [Value] / 100)
+

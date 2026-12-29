@@ -1,0 +1,6 @@
+/// Full path to your data/processed folder. Change it, then refresh.
+expression DataFolder = "C:\price-promotion-optimization\data\processed" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: c67c6d78-9462-5093-89d6-3f9efbd48360
+
+	annotation PBI_ResultType = Text
+

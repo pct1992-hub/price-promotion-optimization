@@ -1,0 +1,105 @@
+/// One row per day, June 14, 1990 to October 7, 1992. Year and month follow the first day of the week, so no week is split.
+table Date
+	lineageTag: ac2bf0bc-1baf-50ef-8549-a4d93d43bd67
+	dataCategory: Time
+
+	/// Calendar day.
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: mmmm d, yyyy
+		lineageTag: f6e13a48-17ed-5391-872f-b5ba5ee647d1
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Date]
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Week number in the source data.
+	column 'Week Number'
+		dataType: int64
+		formatString: 0
+		lineageTag: e4b6d711-4a38-50e8-af5b-83046cf6464e
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Week Number]
+
+		annotation SummarizationSetBy = Automatic
+
+	/// First day of the week.
+	column 'Week Start'
+		dataType: dateTime
+		formatString: mmmm d, yyyy
+		lineageTag: 261ab5e3-6abb-5310-836f-dc841142dda3
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Week Start]
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Year in which the week starts.
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 2354ec43-1726-5432-85cb-d6d5eb029fa6
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Year]
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Month in which the week starts.
+	column 'Month Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 43d0b8f5-5bca-5f8d-99ce-22752335a68f
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month Number]
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Month in which the week starts.
+	column Month
+		dataType: string
+		lineageTag: 74fb0aeb-4740-5e54-8e06-e35feb77726e
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month]
+		sortByColumn: 'Month Number'
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Day of the month on which the week starts.
+	column 'Week Start Day'
+		dataType: int64
+		formatString: 0
+		lineageTag: ff5aae3d-4ead-51af-8157-b0f7742115f2
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Week Start Day]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Date = calculated
+		mode: import
+		source = ```
+				VAR FirstDay = DATE(1990, 6, 14)
+				RETURN
+				    GENERATE(
+				        CALENDAR(FirstDay, DATE(1992, 10, 7)),
+				        VAR WeekIndex = INT(DATEDIFF(FirstDay, [Date], DAY) / 7)
+				        VAR WeekStart = FirstDay + 7 * WeekIndex
+				        RETURN
+				            ROW(
+				                "Week Number", 40 + WeekIndex,
+				                "Week Start", WeekStart,
+				                "Year", YEAR(WeekStart),
+				                "Month Number", MONTH(WeekStart),
+				                "Month", FORMAT(WeekStart, "mmm"),
+				                "Week Start Day", DAY(WeekStart)
+				            )
+				    )
+				```
+

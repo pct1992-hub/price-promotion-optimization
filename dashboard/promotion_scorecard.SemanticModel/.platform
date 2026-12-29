@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.1.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Promotion Scorecard"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "80913200-dd6f-5584-aeb0-e5412057725e"
+  }
+}

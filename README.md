@@ -19,6 +19,24 @@ Change the costs, supplier share, shopper response, or limits, and the app finds
 - **Better regular prices are expected to add $27 a week per store** (3.8%, with a 90% range of $17 to $37), if promotion prices stay the same in dollars. If promotions keep the same percent off instead, the expected gain is $116.
 - **These are estimates of how shoppers respond, not proof of cause.** A test in a few stores should come before any rollout.
 
+## Promotion Scorecard in Power BI
+
+The apps plan the next promotion. This dashboard scores the 356 past ones: which items were expected to raise profit, where the extra volume came from, and every promotion on a calendar. A slider sets how much of the discount the supplier pays.
+
+![Promotion Scorecard: Tropicana 64 oz Is the Only Item Expected to Raise Profit per Promotion When the Supplier Pays Half of the Discount](screenshots/powerbi_1_promotion_scorecard.png)
+
+![Promotion Calendar for 1991: Each Item and Week Colored by Expected Profit, with the Details of One Tropicana 64 oz Promotion](screenshots/powerbi_3_promotion_calendar.png)
+
+*Expected profit is the model's estimate for the retailer, in dollars per store for one week on promotion, counting the week after.* See also [Where the Extra Volume Comes From](screenshots/powerbi_2_extra_volume.png) and [Method and Limitations](screenshots/powerbi_4_method_and_limitations.png).
+
+**To open it,** you need Power BI Desktop, which is free and runs on Windows.
+
+1. Download this repository and open `dashboard/promotion_scorecard.pbip`.
+2. On the Home tab, choose Transform Data, then Edit Parameters. Set `DataFolder` to the full path of `data/processed` on your computer.
+3. Select Refresh.
+
+The dashboard shows Tropicana 64 oz breaking even at 32%, not 26%, because it averages all 47 past promotions instead of scoring one advertised promotion at last year's average discount.
+
 ## What's Here
 
 | Folder | Contents |
@@ -28,6 +46,7 @@ Change the costs, supplier share, shopper response, or limits, and the app finds
 | `docs/` | `model_spec.md`, with every formula, definition, and limit |
 | `r/` | The R version and the Shiny app (`app.R`) |
 | `python/` | The Python version and the Streamlit app (`app.py`) |
+| `dashboard/` | The Power BI Promotion Scorecard (`promotion_scorecard.pbip`) |
 | `shared/` | Estimates and item averages that both versions and both apps read |
 | `comparison/` | The check that R and Python give the same results |
 | `tests/` | Tests for both versions and both apps |

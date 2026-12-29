@@ -1,0 +1,34 @@
+{
+  "name": "PromotionScorecard.json",
+  "dataColors": [
+    "#257DE0",
+    "#A9ADB3",
+    "#D5D8DC",
+    "#E58A55",
+    "#1D5FAE",
+    "#6AABF1",
+    "#B9470F",
+    "#C3DCF9"
+  ],
+  "foreground": "#191919",
+  "background": "#FFFFFF",
+  "tableAccent": "#257DE0",
+  "textClasses": {
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "color": "#191919"
+    },
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "color": "#191919"
+    },
+    "header": {
+      "fontFace": "Segoe UI Semibold",
+      "color": "#191919"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "color": "#191919"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+relationship 92b5dafd-de69-593d-a68c-96474211624a
+	fromColumn: Promotions.'Item Number'
+	toColumn: Items.'Item Number'
+
+relationship 8952cfbf-65b3-5b2a-b06d-156770d6b577
+	fromColumn: Promotions.'Week Start'
+	toColumn: Date.Date
+

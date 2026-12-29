@@ -1,0 +1,50 @@
+/// The 11 items, from data/processed/promotion_frequency.csv.
+table Items
+	lineageTag: 723db39c-5e38-56f1-8991-b3b4fe399512
+
+	/// Item number in the source data.
+	column 'Item Number'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: a9bccfea-f38d-5a7d-8f8a-d983f8106310
+		summarizeBy: none
+		sourceColumn: Item Number
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Brand and pack size.
+	column Item
+		dataType: string
+		lineageTag: db544a91-5dbd-5448-9927-c02f004a5254
+		summarizeBy: none
+		sourceColumn: Item
+		sortByColumn: 'Item Number'
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Ounces in the pack.
+	column 'Pack Ounces'
+		dataType: int64
+		formatString: 0
+		lineageTag: 2843574c-defa-5d45-9853-2975bcdfbc17
+		summarizeBy: none
+		sourceColumn: Pack Ounces
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Items = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(DataFolder, {"\", "/"}) & "\promotion_frequency.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Headers, {"item", "name", "ounces"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"item", Int64.Type}, {"name", type text}, {"ounces", Int64.Type}}, "en-US"),
+				    Renamed = Table.RenameColumns(Typed, {{"item", "Item Number"}, {"name", "Item"}, {"ounces", "Pack Ounces"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table
+
