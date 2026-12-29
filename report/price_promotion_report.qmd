@@ -74,7 +74,7 @@ profit_at <- function(items) { q <- inp$current_price; q[items] <- detail$recomm
 # Claims made in words, checked against the results. The report won't build if one of them stops being true.
 raised_in_both <- with(prices, name[recommended > current & recommended == promo_moves]); up <- detail$recommended_price > detail$current_price
 stopifnot(identical(raised_in_both, name_of(c(1, 4, 5, 8, 9))), all(detail$at_limit[up]), sum(up) == 8, which.min(ifelse(even$advertised == 1, even$middle, 9)) == which(even$item == 4 & even$advertised == 1),
-  need(9) > 1, need(9, 0) > 1, need(4, 1, "high") < .34, which.max(detail$category_profit_change_alone) == 11, all(prices$no_pack_rule == prices$same_percent), min(assumed$plan_gain) > 0, all(response$response[response$item == response$affected_item] < 0),
+  need(9) > 1, need(9, 0) > 1, usd(dollars$profit_change) == "$27", usd(range_of("recommended")$low) == "$17", usd(range_of("recommended")$high) == "$37", need(4, 1, "high") < .34, which.max(detail$category_profit_change_alone) == 11, all(prices$no_pack_rule == prices$same_percent), min(assumed$plan_gain) > 0, all(response$response[response$item == response$affected_item] < 0),
   accuracy$category_week_error[4] == min(accuracy$category_week_error), accuracy$error_share[3] == min(accuracy$error_share), length(weaker) == 4, range_of("recommended")$beats_current == 1, range_of("promo_moves")$beats_current == 1, max(versions$`Largest Gap`) < 1e-8,
   sum(detail$recommended_price < detail$current_price) == 1, all(detail$change_percent < 10), abs(profit_at(1:11) - dollars$profit) < 1e-6, detail$recommended_price[11] / 128 < detail$recommended_price[10] / 64, detail$recommended_price[11] / 128 > inp$current_price[10] / 64,
   sum(inp$current_price[c(2, 6, 11)] / inp$ounces[c(2, 6, 11)] > inp$current_price[c(1, 5, 10)] / inp$ounces[c(1, 5, 10)]) == 2, length(jsonlite::fromJSON(file.path(root, "shared", "app_cases.json"))$cases) == 17)
@@ -85,6 +85,8 @@ stopifnot(identical(raised_in_both, name_of(c(1, 4, 5, 8, 9))), all(detail$at_li
 **Most promotions only raise the store's profit if the supplier pays for a large share of the discount. Who pays matters more than any price change tested here: it moves expected profit from `r D(now)` to `r D(all_now)` a week per store.**
 
 This project uses `r big(83)` supermarkets' weekly sales of 11 orange juice items to answer one question: which prices and promotions grow profit for the whole category, and which only move sales from one brand to another?
+
+**Try the planner: [Shiny App](https://pct1992-price-promotion-optimization.share.connect.posit.cloud/) or [Streamlit App](https://pct1992-price-promotion-optimization.streamlit.app/).** Change the costs, supplier share, shopper response, or limits, and see a new recommendation.
 
 ```{=latex}
 \needspace{9\baselineskip}
@@ -97,6 +99,10 @@ This project uses `r big(83)` supermarkets' weekly sales of 11 orange juice item
 cell <- function(share, weeks) { r <- rate_range[rate_range$supplier_share == share & rate_range$promotion_weeks == weeks, ]; base <- rates$profit[rates$supplier_share == share & rates$promotion_weeks == 1]
   md(sprintf("%s (%s to %s)", signed(rates$profit[rates$supplier_share == share & rates$promotion_weeks == weeks] - base), usd(r$low), usd(r$high))) }
 show(data.frame("Who Pays for the Discounts" = c("Retailer pays all", "Supplier pays half", "Supplier pays all"), "Profit Today" = D(c(now, half_now, all_now)), "Promote Half as Often" = sapply(c(0, .5, 1), cell, .5), "Never Promote" = sapply(c(0, .5, 1), cell, 0), check.names = FALSE), "lrrr")
+```
+
+```{=latex}
+\enlargethispage{\baselineskip}
 ```
 
 *Ranges cover the middle 90% of 200 random samples of stores and weeks. These rows show direction, not a plan. Promoting half as often would cut category volume by about `r pct(1 - rates$ounces[2] / rates$ounces[1])`, and the data has no long stretch without promotions.*
@@ -306,6 +312,14 @@ show(rbind(data.frame(Result = names(groups), "Numbers Compared" = sapply(groups
 
 **Test numbers 1 and 5 in a few stores first.** Number 1 has the most money at stake and could cost volume. Number 5 rests on an item that the model predicts worse than a simple average does.
 
+## Try the Planner
+
+**The planner is online as a [Shiny app](https://pct1992-price-promotion-optimization.share.connect.posit.cloud/) and a [Streamlit app](https://pct1992-price-promotion-optimization.streamlit.app/).** Both give the same answers, and neither needs a login or an install. Change the wholesale costs, the supplier's share of each discount, how strongly shoppers respond, or the limits on the plan, and the app finds a new set of prices. You can also type in your own prices or test one promotion.
+
+![The Shiny App at Its Starting Settings](app_screenshot.png){#fig-app fig-alt="The Price and Promotion Planner. Inputs for the goal and limits are on the left. On the right are the expected profit gain of $27 per store per week, its 90% range of $17 to $37, and a table of current and recommended prices for the 11 items."}
+
+*If an app has been idle, it needs a moment to start. The Shiny app opens by itself. If the Streamlit app says it's asleep, click "Yes, get this app back up!"*
+
 ## Limitations
 
 1. **One supermarket chain in the Chicago area, 1990 to 1992.** The method carries over to today. The numbers don't.
@@ -327,7 +341,7 @@ show(rbind(data.frame(Result = names(groups), "Numbers Compared" = sapply(groups
 5. **Search realistic prices,** ending in 5 or 9, for the best plan within the limits. The search covers a few thousand combinations, not all of them. Starting from random prices never beat the plan at the default settings. In a check of 40 other cases, it did better in 6, by at most \$0.70 of weekly profit per store, or 129 ounces when volume was the goal.
 6. **Repeat on 200 random samples** of stores and four-week blocks to get the ranges.
 
-Every formula is in `docs/model_spec.md`. The Shiny app (`r/app.R`) and the Streamlit app (`python/app.py`) let you change the costs, supplier share, shopper response, and limits, and see a new recommendation.
+Every formula is in `docs/model_spec.md`. The apps' code is in `r/app.R` and `python/app.py`.
 
 ## Data Source
 

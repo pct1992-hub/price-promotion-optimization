@@ -2,8 +2,10 @@
 # Run from the project folder: Rscript report/portfolio_page.R
 library(ggplot2)
 
-# Add the app addresses here once they are hosted. An empty address shows as "Coming Soon."
-links <- list(shiny = "", streamlit = "", github = "https://github.com/pct1992-hub/price-promotion-optimization")
+# The hosted apps. An empty address shows as "Coming Soon."
+links <- list(shiny = "https://pct1992-price-promotion-optimization.share.connect.posit.cloud/",
+              streamlit = "https://pct1992-price-promotion-optimization.streamlit.app/",
+              github = "https://github.com/pct1992-hub/price-promotion-optimization")
 
 result <- function(name, folder = "data/processed") read.csv(file.path(folder, paste0(name, ".csv")))
 tidy <- function(x, d = 0) round(x + sign(x) * 1e-9, d) + 0
@@ -31,7 +33,7 @@ ticks <- c(0, .5, 1, 1.5, 2); grid <- paste0(sprintf('<i class="grid%s" style="l
 cells <- sprintf("<tr><td>%s</td><td>%s</td><td>%s to %s</td><td>%s</td></tr>", esc(ads$name), pct(need), pct(ads$low), pct(ads$high), pct(ads$cut))
 button <- function(label, url, main = FALSE) if (nzchar(url)) sprintf('<a class="button%s" href="%s">%s</a>', if (main) " main" else "", url, label) else sprintf('<span class="button soon">%s <small>Coming Soon</small></span>', label)
 
-buttons <- c(button("Try the Shiny App", links$shiny, TRUE), button("Read the Report", "report/price_promotion_report.html", !nzchar(links$shiny)), button("One-Page Recommendation", "report/one_page_recommendation.pdf"), button("Streamlit App", links$streamlit), button("GitHub", links$github))
+buttons <- c(button("Try the Shiny App", links$shiny, TRUE), button("Try the Streamlit App", links$streamlit), button("Read the Report", "report/price_promotion_report.html", !nzchar(links$shiny)), button("One-Page Recommendation", "report/one_page_recommendation.pdf"), button("GitHub", links$github))
 
 page <- c('<!DOCTYPE html>', '<html lang="en">', '<head>', '<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">', '<title>Which Promotions Pay Off? Price and Promotion Optimization for Orange Juice</title>', '<meta name="author" content="Peter Thompson">',
 sprintf('<meta name="description" content="Most orange juice promotions only raise the store&rsquo;s profit if the supplier pays for a large share of the discount. A pricing model in R and Python, using sales from 83 supermarkets.">'), '<style>',
@@ -53,6 +55,7 @@ a { color: #1d6ac4; } a:focus-visible, .row:focus-visible, summary:focus-visible
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 0; }
 .button { display: inline-block; padding: 9px 16px; border: 1px solid #c9ced6; border-radius: 8px; text-decoration: none; color: #191919; font-size: .97rem; }
 a.button:hover { border-color: #1d6ac4; color: #1d6ac4; } a.main { background: #1d6ac4; border-color: #1d6ac4; color: #fff; } a.main:hover { background: #175aa8; color: #fff; }
+.wake { margin-top: 12px; }
 .soon { color: #666; background: #f6f7f8; border-color: #e3e5e8; } .soon small { margin-left: 4px; }
 .chart { margin: 18px 0 6px; font-size: .92rem; }
 .row, .axis { display: grid; grid-template-columns: 200px 1fr; position: relative; }
@@ -75,10 +78,11 @@ table { border-collapse: collapse; width: 100%; margin-top: 10px; font-variant-n
 '<p class="over">Price and Promotion Optimization for Orange Juice</p>', '<h1>Which Promotions Pay Off?</h1>', '<p class="by">By Peter Thompson</p>',
 '<p class="lead">Most promotions only raise the store&rsquo;s profit if the supplier pays for a large share of the discount.</p>',
 '<p>I used weekly sales of 11 orange juice items at 83 supermarkets to find which prices and promotions grow profit for the whole category, and which only move sales from one brand to another.</p>',
+'<div class="buttons">', buttons[order(grepl("soon", buttons))], '</div>',
+'<p class="note wake">In the apps, change the costs, supplier share, shopper response, or limits, and see a new recommendation. If an app has been idle, it needs a moment to start. The Shiny app opens by itself. If the Streamlit app says it&rsquo;s asleep, click &ldquo;Yes, get this app back up!&rdquo;</p>',
 '<h2>Share of Promotions Expected to Raise Category Profit</h2>',
 sprintf('<div class="stats"><div><strong>%s</strong><span>if the store pays the full discount</span></div><div><strong>%s</strong><span>if the supplier pays half</span></div><div><strong class="hit">%s</strong><span>if the supplier pays it all</span></div></div>', pct(pays[1]), pct(pays[2]), pct(pays[3])),
 sprintf('<p class="note">Model estimates for %s promotions, counting the week after each one.</p>', nrow(promos)),
-'<div class="buttons">', buttons[order(grepl("soon", buttons))], '</div>',
 '<h2>How Much the Supplier Has to Pay</h2>', sprintf('<p>Advertised Tropicana 64 oz comes closest to paying for itself. Florida Gold loses money even if the supplier pays the whole discount. Eight of the 11 items need the supplier to pay more than half.</p>'),
 '<p class="title">Share of the Discount the Supplier Must Pay for the Store to Break Even</p>',
 sprintf('<div class="chart"><div class="top"><span style="left:%s">Supplier pays it all</span></div><div class="plot"><div class="lines">%s</div>', at(1), grid), row, sprintf('</div><div class="axis"><div>%s</div></div></div>', axis),

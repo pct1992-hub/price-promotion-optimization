@@ -25,6 +25,7 @@ a { color: #1d6ac4; } a:focus-visible, .row:focus-visible, summary:focus-visible
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 0; }
 .button { display: inline-block; padding: 9px 16px; border: 1px solid #c9ced6; border-radius: 8px; text-decoration: none; color: #191919; font-size: .97rem; }
 a.button:hover { border-color: #1d6ac4; color: #1d6ac4; } a.main { background: #1d6ac4; border-color: #1d6ac4; color: #fff; } a.main:hover { background: #175aa8; color: #fff; }
+.wake { margin-top: 12px; }
 .soon { color: #666; background: #f6f7f8; border-color: #e3e5e8; } .soon small { margin-left: 4px; }
 .chart { margin: 18px 0 6px; font-size: .92rem; }
 .row, .axis { display: grid; grid-template-columns: 200px 1fr; position: relative; }
@@ -52,16 +53,17 @@ table { border-collapse: collapse; width: 100%; margin-top: 10px; font-variant-n
 <p class="by">By Peter Thompson</p>
 <p class="lead">Most promotions only raise the store&rsquo;s profit if the supplier pays for a large share of the discount.</p>
 <p>I used weekly sales of 11 orange juice items at 83 supermarkets to find which prices and promotions grow profit for the whole category, and which only move sales from one brand to another.</p>
+<div class="buttons">
+<a class="button main" href="https://pct1992-price-promotion-optimization.share.connect.posit.cloud/">Try the Shiny App</a>
+<a class="button" href="https://pct1992-price-promotion-optimization.streamlit.app/">Try the Streamlit App</a>
+<a class="button" href="report/price_promotion_report.html">Read the Report</a>
+<a class="button" href="report/one_page_recommendation.pdf">One-Page Recommendation</a>
+<a class="button" href="https://github.com/pct1992-hub/price-promotion-optimization">GitHub</a>
+</div>
+<p class="note wake">In the apps, change the costs, supplier share, shopper response, or limits, and see a new recommendation. If an app has been idle, it needs a moment to start. The Shiny app opens by itself. If the Streamlit app says it&rsquo;s asleep, click &ldquo;Yes, get this app back up!&rdquo;</p>
 <h2>Share of Promotions Expected to Raise Category Profit</h2>
 <div class="stats"><div><strong>1%</strong><span>if the store pays the full discount</span></div><div><strong>16%</strong><span>if the supplier pays half</span></div><div><strong class="hit">87%</strong><span>if the supplier pays it all</span></div></div>
 <p class="note">Model estimates for 356 promotions, counting the week after each one.</p>
-<div class="buttons">
-<a class="button main" href="report/price_promotion_report.html">Read the Report</a>
-<a class="button" href="report/one_page_recommendation.pdf">One-Page Recommendation</a>
-<a class="button" href="https://github.com/pct1992-hub/price-promotion-optimization">GitHub</a>
-<span class="button soon">Try the Shiny App <small>Coming Soon</small></span>
-<span class="button soon">Streamlit App <small>Coming Soon</small></span>
-</div>
 <h2>How Much the Supplier Has to Pay</h2>
 <p>Advertised Tropicana 64 oz comes closest to paying for itself. Florida Gold loses money even if the supplier pays the whole discount. Eight of the 11 items need the supplier to pay more than half.</p>
 <p class="title">Share of the Discount the Supplier Must Pay for the Store to Break Even</p>

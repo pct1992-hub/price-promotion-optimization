@@ -14,9 +14,10 @@ format:
     documentclass: scrartcl
     papersize: letter
     fontsize: 10pt
-    geometry: "top=0.6in, bottom=0.55in, left=0.85in, right=0.85in"
+    geometry: "top=0.5in, bottom=0.45in, left=0.85in, right=0.85in"
     number-sections: false
     pagestyle: empty
+    colorlinks: true
     include-in-header:
       text: |
         \usepackage{enumitem}
@@ -50,6 +51,8 @@ stopifnot(ad$middle[9] > 1, ad$high[4] < .34, sum(detail$recommended_price > det
 ```
 
 **Don't approve a promotion unless the supplier pays enough of the discount to cover the store's loss. Then make small changes to regular prices.** Judge both by the category's gross profit, not by one brand's sales.
+
+**Try it yourself: [Shiny App](https://pct1992-price-promotion-optimization.share.connect.posit.cloud/) or [Streamlit App](https://pct1992-price-promotion-optimization.streamlit.app/).** Change costs, supplier share, shopper response, or limits.
 
 # Why
 

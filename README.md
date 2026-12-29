@@ -4,6 +4,10 @@ By Peter Thompson
 
 **Most promotions only raise the store's profit if the supplier pays for a large share of the discount.** Using weekly sales of 11 orange juice items at 83 supermarkets, the model expects 1% of past promotions to raise category profit if the store pays the full discount, 16% if the supplier pays half, and 87% if the supplier pays it all.
 
+**Try the planner online:** [Shiny App](https://pct1992-price-promotion-optimization.share.connect.posit.cloud/) | [Streamlit App](https://pct1992-price-promotion-optimization.streamlit.app/)
+
+Change the costs, supplier share, shopper response, or limits, and the app finds a new plan. Both apps give the same answers, with no install or login. If an app has been idle, it needs a moment to start. The Shiny app opens by itself. If the Streamlit app says it's asleep, click "Yes, get this app back up!"
+
 ![Share of the Discount the Supplier Must Pay for the Store to Break Even](report/break_even_chart.png)
 
 *Each item is advertised for one week at its average discount. Dots show the model's estimate, and bars show the 90% range.*
@@ -27,11 +31,12 @@ By Peter Thompson
 | `shared/` | Estimates and item averages that both versions and both apps read |
 | `comparison/` | The check that R and Python give the same results |
 | `tests/` | Tests for both versions and both apps |
+| `app.R`, `manifest.json` | What Posit Connect Cloud needs to host the Shiny app |
 | `data/processed/` | Result tables |
 
-## Try the Apps
+## Run the Apps Yourself
 
-Both apps have the same inputs, defaults, and results. Change the costs, supplier share, shopper response, or limits, and the app finds a new plan. An inputs file saved in one app opens in the other.
+Both apps have the same inputs, defaults, and results. An inputs file saved in one app opens in the other.
 
 ```sh
 Rscript -e 'shiny::runApp("r/app.R")'
@@ -58,6 +63,7 @@ Rscript report/portfolio_page.R
 ```
 
 - **R packages:** bayesm, testthat, jsonlite, ggplot2, knitr, and rmarkdown
+- **Hosting:** Run `Rscript r/write_manifest.R` after changing the Shiny app's files or packages. It needs the rsconnect package.
 - **Python packages:** `requirements.txt`, plus pytest
 - **Report:** Quarto. The PDF versions need LaTeX. Run `quarto install tinytex` once if it isn't installed.
 
