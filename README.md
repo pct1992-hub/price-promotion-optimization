@@ -20,6 +20,7 @@ By Peter Thompson
 | Folder | Contents |
 | --- | --- |
 | `report/` | The full report (HTML and PDF) and a one-page recommendation |
+| `index.html` | The project page, built by `report/portfolio_page.R` |
 | `docs/` | `model_spec.md`, with every formula, definition, and limit |
 | `r/` | The R version and the Shiny app (`app.R`) |
 | `python/` | The Python version and the Streamlit app (`app.py`) |
@@ -53,6 +54,7 @@ The raw data isn't in this repository. The first step exports it from the bayesm
 sh run_all.sh
 quarto render report/price_promotion_report.qmd
 quarto render report/one_page_recommendation.qmd
+Rscript report/portfolio_page.R
 ```
 
 - **R packages:** bayesm, testthat, jsonlite, ggplot2, knitr, and rmarkdown

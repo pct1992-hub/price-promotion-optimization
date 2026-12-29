@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which Promotions Pay Off? Price and Promotion Optimization for Orange Juice</title>
+<meta name="author" content="Peter Thompson">
+<meta name="description" content="Most orange juice promotions only raise the store&rsquo;s profit if the supplier pays for a large share of the discount. A pricing model in R and Python, using sales from 83 supermarkets.">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #191919; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 800px; margin: 0 auto; padding: 56px 24px 72px; }
+.over { color: #666; margin: 0 0 6px; }
+h1 { font-size: 2.5rem; line-height: 1.15; margin: 0 0 8px; letter-spacing: -.01em; }
+.by { color: #666; margin: 0 0 28px; }
+.lead { font-size: 1.25rem; line-height: 1.45; font-weight: 600; margin: 0 0 14px; }
+h2 { font-size: 1.4rem; line-height: 1.3; margin: 48px 0 12px; }
+h3 { font-size: 1.02rem; margin: 0 0 4px; }
+p { margin: 0 0 14px; } li { margin: 0 0 10px; } ul { padding-left: 22px; }
+a { color: #1d6ac4; } a:focus-visible, .row:focus-visible, summary:focus-visible { outline: 2px solid #257de0; outline-offset: 3px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 10px 0 8px; }
+.stats strong { display: block; font-size: 2.3rem; line-height: 1.15; font-weight: 700; }
+.stats .hit { color: #1d6ac4; }
+.stats span, .note { color: #666; font-size: .92rem; }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 0; }
+.button { display: inline-block; padding: 9px 16px; border: 1px solid #c9ced6; border-radius: 8px; text-decoration: none; color: #191919; font-size: .97rem; }
+a.button:hover { border-color: #1d6ac4; color: #1d6ac4; } a.main { background: #1d6ac4; border-color: #1d6ac4; color: #fff; } a.main:hover { background: #175aa8; color: #fff; }
+.soon { color: #666; background: #f6f7f8; border-color: #e3e5e8; } .soon small { margin-left: 4px; }
+.chart { margin: 18px 0 6px; font-size: .92rem; }
+.row, .axis { display: grid; grid-template-columns: 200px 1fr; position: relative; }
+.row { height: 38px; align-items: center; } .row:hover .name, .row:focus .name { color: #1d6ac4; }
+.track { position: relative; height: 100%; }
+.track i, .track b { position: absolute; }
+.range { height: 6px; border-radius: 3px; background: #a9adb3; top: 23px; }
+.dot { width: 13px; height: 13px; border-radius: 50%; background: #257de0; border: 2px solid #fff; margin-left: -6.5px; top: 19.5px; }
+.track b { transform: translateX(-50%); top: 0; font-size: .82rem; font-weight: 600; line-height: 1.3; }
+.lines { position: absolute; left: 200px; right: 0; top: 0; bottom: 0; } .lines i { position: absolute; top: 0; bottom: 0; border-left: 1px solid #e7e7e7; } .lines .all { border-left: 1px dashed #666; }
+.plot { position: relative; } .axis { height: 24px; color: #666; font-size: .84rem; } .axis div { position: relative; grid-column: 2; } .axis span { position: absolute; transform: translateX(-50%); top: 4px; }
+.top { grid-column: 2; position: relative; height: 22px; color: #666; font-size: .84rem; margin-left: 200px; } .top span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.tip { display: none; position: absolute; z-index: 2; left: 200px; top: 40px; background: #191919; color: #fff; border-radius: 8px; padding: 9px 12px; font-size: .85rem; line-height: 1.45; pointer-events: none; max-width: 340px; }
+.row:hover .tip, .row:focus .tip { display: block; } .row:nth-last-of-type(-n+4) .tip { top: auto; bottom: 40px; }
+.title { font-weight: 600; margin: 0; } details { margin: 10px 0 0; font-size: .92rem; } summary { cursor: pointer; color: #1d6ac4; }
+table { border-collapse: collapse; width: 100%; margin-top: 10px; font-variant-numeric: tabular-nums; } th, td { text-align: right; padding: 6px 0 6px 12px; border-bottom: 1px solid #e7e7e7; } th:first-child, td:first-child { text-align: left; padding-left: 0; } th { color: #555; font-weight: 600; vertical-align: bottom; }
+@media (max-width: 600px) { main { padding: 32px 18px 56px; } h1 { font-size: 2rem; } .stats { gap: 12px; } .stats strong { font-size: 1.75rem; } .stats span { font-size: .82rem; line-height: 1.35; display: block; }
+  .row, .axis { grid-template-columns: 112px 1fr; } .row { height: 44px; } .name { font-size: .82rem; line-height: 1.2; padding-right: 8px; } .range { top: 27px; } .dot { top: 23.5px; } .track b { top: 4px; } .lines { left: 112px; } .top { margin-left: 112px; } .tip { left: 0; right: 0; max-width: none; top: 46px; } .row:nth-last-of-type(-n+4) .tip { bottom: 46px; } }
+</style>
+</head>
+<body>
+<main>
+<p class="over">Price and Promotion Optimization for Orange Juice</p>
+<h1>Which Promotions Pay Off?</h1>
+<p class="by">By Peter Thompson</p>
+<p class="lead">Most promotions only raise the store&rsquo;s profit if the supplier pays for a large share of the discount.</p>
+<p>I used weekly sales of 11 orange juice items at 83 supermarkets to find which prices and promotions grow profit for the whole category, and which only move sales from one brand to another.</p>
+<h2>Share of Promotions Expected to Raise Category Profit</h2>
+<div class="stats"><div><strong>1%</strong><span>if the store pays the full discount</span></div><div><strong>16%</strong><span>if the supplier pays half</span></div><div><strong class="hit">87%</strong><span>if the supplier pays it all</span></div></div>
+<p class="note">Model estimates for 356 promotions, counting the week after each one.</p>
+<div class="buttons">
+<a class="button main" href="report/price_promotion_report.html">Read the Report</a>
+<a class="button" href="report/one_page_recommendation.pdf">One-Page Recommendation</a>
+<a class="button" href="https://github.com/pct1992-hub/price-promotion-optimization">GitHub</a>
+<span class="button soon">Try the Shiny App <small>Coming Soon</small></span>
+<span class="button soon">Streamlit App <small>Coming Soon</small></span>
+</div>
+<h2>How Much the Supplier Has to Pay</h2>
+<p>Advertised Tropicana 64 oz comes closest to paying for itself. Florida Gold loses money even if the supplier pays the whole discount. Eight of the 11 items need the supplier to pay more than half.</p>
+<p class="title">Share of the Discount the Supplier Must Pay for the Store to Break Even</p>
+<div class="chart"><div class="top"><span style="left:47.62%">Supplier pays it all</span></div><div class="plot"><div class="lines"><i class="grid" style="left:0.00%"></i><i class="grid" style="left:23.81%"></i><i class="grid all" style="left:47.62%"></i><i class="grid" style="left:71.43%"></i><i class="grid" style="left:95.24%"></i></div>
+<div class="row" tabindex="0"><span class="name">Tropicana 64&nbsp;oz</span><span class="track"><i class="range" style="left:7.36%;width:8.57%"></i><i class="dot" style="left:12.36%"></i><b style="left:12.36%">26%</b></span><span class="tip"><strong>Tropicana 64&nbsp;oz</strong><br>Supplier must pay: 26% (range 15% to 33%)<br>Average discount: 26%<br>Change in category profit per store if the supplier pays half: <span style="white-space:nowrap">$147</span></span></div>
+<div class="row" tabindex="0"><span class="name">Florida&rsquo;s Natural 64&nbsp;oz</span><span class="track"><i class="range" style="left:6.40%;width:12.23%"></i><i class="dot" style="left:13.58%"></i><b style="left:13.58%">29%</b></span><span class="tip"><strong>Florida&rsquo;s Natural 64&nbsp;oz</strong><br>Supplier must pay: 29% (range 13% to 39%)<br>Average discount: 13%<br>Change in category profit per store if the supplier pays half: <span style="white-space:nowrap">$12</span></span></div>
+<div class="row" tabindex="0"><span class="name">Dominick&rsquo;s 64&nbsp;oz</span><span class="track"><i class="range" style="left:10.26%;width:15.47%"></i><i class="dot" style="left:20.55%"></i><b style="left:20.55%">43%</b></span><span class="tip"><strong>Dominick&rsquo;s 64&nbsp;oz</strong><br>Supplier must pay: 43% (range 22% to 54%)<br>Average discount: 21%<br>Change in category profit per store if the supplier pays half: <span style="white-space:nowrap">$29</span></span></div>
+<div class="row" tabindex="0"><span class="name">Tree Fresh 64&nbsp;oz</span><span class="track"><i class="range" style="left:20.79%;width:11.00%"></i><i class="dot" style="left:26.80%"></i><b style="left:26.80%">56%</b></span><span class="tip"><strong>Tree Fresh 64&nbsp;oz</strong><br>Supplier must pay: 56% (range 44% to 67%)<br>Average discount: 18%<br>Change in category profit per store if the supplier pays half: <span style="white-space:nowrap">-$3</span></span></div>
+<div class="row" tabindex="0"><span class="name">Citrus Hill 64&nbsp;oz</span><span class="track"><i class="range" style="left:23.72%;width:12.90%"></i><i class="dot" style="left:31.41%"></i><b style="left:31.41%">66%</b></span><span class="tip"><strong>Citrus Hill 64&nbsp;oz</strong><br>Supplier must pay: 66% (range 50% to 77%)<br>Average discount: 18%<br>Change in category profit per store if the supplier pays half: <span style="white-space:nowrap">-$21</span></span></div>
+<div class="row" tabindex="0"><span class="name">Tropicana Premium 64&nbsp;oz</span><span class="track"><i class="range" style="left:26.79%;width:7.72%"></i><i class="dot" style="left:31.64%"></i><b style="left:31.64%">66%</b></span><span class="tip"><strong>Tropicana Premium 64&nbsp;oz</strong><br>Supplier must pay: 66% (range 56% to 72%)<br>Average discount: 25%<br>Change in category profit per store if the supplier pays half: <span style="white-space:nowrap">-$79</span></span></div>
+<div class="row" tabindex="0"><span class="name">Tropicana Premium 96&nbsp;oz</span><span class="track"><i class="range" style="left:27.10%;width:7.68%"></i><i class="dot" style="left:31.93%"></i><b style="left:31.93%">67%</b></span><span class="tip"><strong>Tropicana Premium 96&nbsp;oz</strong><br>Supplier must pay: 67% (range 57% to 73%)<br>Average discount: 18%<br>Change in category profit per store if the supplier pays half: <span style="white-space:nowrap">-$31</span></span></div>
+<div class="row" tabindex="0"><span class="name">Minute Maid 96&nbsp;oz</span><span class="track"><i class="range" style="left:29.32%;width:7.42%"></i><i class="dot" style="left:34.00%"></i><b style="left:34.00%">71%</b></span><span class="tip"><strong>Minute Maid 96&nbsp;oz</strong><br>Supplier must pay: 71% (range 62% to 77%)<br>Average discount: 20%<br>Change in category profit per store if the supplier pays half: <span style="white-space:nowrap">-$26</span></span></div>
+<div class="row" tabindex="0"><span class="name">Minute Maid 64&nbsp;oz</span><span class="track"><i class="range" style="left:27.43%;width:11.14%"></i><i class="dot" style="left:34.42%"></i><b style="left:34.42%">72%</b></span><span class="tip"><strong>Minute Maid 64&nbsp;oz</strong><br>Supplier must pay: 72% (range 58% to 81%)<br>Average discount: 22%<br>Change in category profit per store if the supplier pays half: <span style="white-space:nowrap">-$107</span></span></div>
+<div class="row" tabindex="0"><span class="name">Dominick&rsquo;s 128&nbsp;oz</span><span class="track"><i class="range" style="left:32.46%;width:12.85%"></i><i class="dot" style="left:40.28%"></i><b style="left:40.28%">85%</b></span><span class="tip"><strong>Dominick&rsquo;s 128&nbsp;oz</strong><br>Supplier must pay: 85% (range 68% to 95%)<br>Average discount: 17%<br>Change in category profit per store if the supplier pays half: <span style="white-space:nowrap">-$48</span></span></div>
+<div class="row" tabindex="0"><span class="name">Florida Gold 64&nbsp;oz</span><span class="track"><i class="range" style="left:82.33%;width:15.02%"></i><i class="dot" style="left:91.38%"></i><b style="left:91.38%">192%</b></span><span class="tip"><strong>Florida Gold 64&nbsp;oz</strong><br>Supplier must pay: 192% (range 173% to 204%)<br>Average discount: 24%<br>Change in category profit per store if the supplier pays half: <span style="white-space:nowrap">-$208</span></span></div>
+</div><div class="axis"><div><span style="left:0.00%">0%</span><span style="left:23.81%">50%</span><span style="left:47.62%">100%</span><span style="left:71.43%">150%</span><span style="left:95.24%">200%</span></div></div></div>
+<p class="note">Each item is advertised for one week at its average discount. Dots show the model&rsquo;s estimate, and bars show the 90% range.</p>
+<details><summary>Show the Numbers as a Table</summary><table><thead><tr><th>Item</th><th>Supplier Must Pay</th><th>90% Range</th><th>Average Discount</th></tr></thead><tbody>
+<tr><td>Tropicana 64&nbsp;oz</td><td>26%</td><td>15% to 33%</td><td>26%</td></tr>
+<tr><td>Florida&rsquo;s Natural 64&nbsp;oz</td><td>29%</td><td>13% to 39%</td><td>13%</td></tr>
+<tr><td>Dominick&rsquo;s 64&nbsp;oz</td><td>43%</td><td>22% to 54%</td><td>21%</td></tr>
+<tr><td>Tree Fresh 64&nbsp;oz</td><td>56%</td><td>44% to 67%</td><td>18%</td></tr>
+<tr><td>Citrus Hill 64&nbsp;oz</td><td>66%</td><td>50% to 77%</td><td>18%</td></tr>
+<tr><td>Tropicana Premium 64&nbsp;oz</td><td>66%</td><td>56% to 72%</td><td>25%</td></tr>
+<tr><td>Tropicana Premium 96&nbsp;oz</td><td>67%</td><td>57% to 73%</td><td>18%</td></tr>
+<tr><td>Minute Maid 96&nbsp;oz</td><td>71%</td><td>62% to 77%</td><td>20%</td></tr>
+<tr><td>Minute Maid 64&nbsp;oz</td><td>72%</td><td>58% to 81%</td><td>22%</td></tr>
+<tr><td>Dominick&rsquo;s 128&nbsp;oz</td><td>85%</td><td>68% to 95%</td><td>17%</td></tr>
+<tr><td>Florida Gold 64&nbsp;oz</td><td>192%</td><td>173% to 204%</td><td>24%</td></tr>
+</tbody></table></details>
+<h2>What I Found</h2>
+<ul>
+<li><strong>Much of a promotion&rsquo;s extra volume isn&rsquo;t new.</strong> Averaged across the items when advertised, about 34% is new to the category, 53% comes from other items, and 13% is borrowed from the next week.</li>
+<li><strong>Small changes to regular prices are expected to add $27 a week per store</strong> (3.8%, with a 90% range of $17 to $37), if promotion prices stay the same in dollars. If promotions keep the same percent off instead, the expected gain is $116.</li>
+<li><strong>These are estimates, not proof of cause.</strong> I would test them in a few stores before any rollout.</li>
+</ul>
+<h2>How I Built It</h2>
+<ul>
+<li><strong>The model</strong> estimates which item shoppers buy, then how much juice the store sells in total, so sales that move between brands aren&rsquo;t counted as new.</li>
+<li><strong>The planner</strong> searches for the best prices within limits a retailer could set, such as a 10% cap on each change and a fair price per ounce for larger packs.</li>
+<li><strong>R and Python give the same answers.</strong> I built the model and the app in both. Across 19 result tables, 22,136 numbers match.</li>
+<li><strong>The Shiny and Streamlit apps</strong> let you change the costs, supplier share, shopper response, and limits, and see a new recommendation.</li>
+</ul>
+<h2>Before You Use These Numbers</h2>
+<ul>
+<li><strong>The data is old and local.</strong> It covers one Chicago-area chain from 1990 to 1992. The method carries over to today. The numbers don&rsquo;t.</li>
+<li><strong>The data doesn&rsquo;t show who paid for each discount or what ads cost,</strong> so supplier funding is shown as scenarios.</li>
+<li><strong>Only orange juice is counted,</strong> not what else shoppers buy during a promotion. Competing supermarkets&rsquo; prices aren&rsquo;t in the data.</li>
+<li><strong>The profit is the retailer&rsquo;s.</strong> Nothing here shows whether a promotion paid off for a brand.</li>
+</ul>
+<h2>Data Source</h2>
+<p>The orangeJuice dataset from the bayesm R package. Montgomery, A. L. (1997), &ldquo;Creating Micro-Marketing Pricing Strategies Using Supermarket Scanner Data,&rdquo; <em>Marketing Science</em>, 16(4), 315-337. Dominick&rsquo;s data is provided by the Kilts Center for Marketing at the University of Chicago Booth School of Business.</p>
+</main>
+</body>
+</html>
