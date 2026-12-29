@@ -98,7 +98,7 @@ def show_chart(chart, height, alt_text):
 
 
 CSS = """<style>
-.stMainBlockContainer{padding-top:1.4rem;padding-bottom:3rem}
+.stMainBlockContainer{padding-top:1.4rem;padding-bottom:3rem}.stApp:has(.stAppToolbar) .stMainBlockContainer{padding-top:4rem}
 .app-title{font-size:1.25rem;font-weight:650;margin:0;padding:0;line-height:1.3}.app-sub{color:#666;font-size:.85rem;border-bottom:1px solid #e3e5e8;padding-bottom:.9rem}
 .hint{color:#666;font-size:.8rem;line-height:1.35;margin:-.35rem 0 .35rem}.stSlider+.stHtml .hint,[data-testid=stElementContainer]:has(.stSlider)+[data-testid=stElementContainer] .hint{margin-top:-1rem}
 h2{font-size:1.2rem!important;font-weight:650!important;margin:.4rem 0 0!important;padding:0!important}h3{font-size:1rem!important;font-weight:650!important;margin:.8rem 0 0!important;padding:0!important}
